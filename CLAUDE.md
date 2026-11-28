@@ -73,7 +73,10 @@ para brigadistas, registro de material repartido.
   Dr. Ignacio Chávez). Solo afectan al buscador (buscarColonias en
   colonias.js; el resultado trae `tambien` = "también le dicen: X" o "aquí
   queda: X" y las tres vistas lo muestran): no tocan claves, contornos ni la
-  división. La mayoría sale GENERADA en src/lib/nombresAlternosINE.json por
+  división. El buscador también iguala números con letra y con cifra
+  ("Cuatro de Marzo" = "4 de marzo", del 1 al 31; conNumeros en
+  colonias.js), comparando desde el inicio de palabra para que "2 de
+  octubre" no encuentre "22 de octubre". La mayoría sale GENERADA en src/lib/nombresAlternosINE.json por
   `node scripts/comparar-colonias-ine.mjs` (capa COLONIA de la BGD del INE,
   833 colonias de Morelia, cruzadas por ÁREA encimada con el catálogo
   INEGI): nombres entre paréntesis del INE y contornos casi iguales con otro

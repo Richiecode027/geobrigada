@@ -49,23 +49,33 @@ export async function buscarColonias(texto) {
     return secciones.filter((s) => String(s.s).startsWith(numero[1])).slice(0, 20);
   }
   const { colonias } = await cargarCatalogo();
+  // Se compara de dos formas: tal cual, y con los números escritos con letra
+  // pasados a cifra ("Cuatro de Marzo" ↔ "4 de marzo"). La forma "tal cual"
+  // sigue haciendo falta mientras se escribe: "cuat" todavía no es un número.
+  const qn = conNumeros(q);
+  // Si lo escrito trae cifras, también "tal cual" se compara desde el inicio
+  // de una palabra ("2 de octubre" no debe encontrar "22 de octubre").
+  const dentro = /\d/.test(q) ? desdePalabra : (texto, buscado) => texto.includes(buscado);
   const empiezan = [];
   const contienen = [];
   for (const c of colonias) {
     const n = normalizar(c.n);
-    if (n.startsWith(q)) empiezan.push(c);
-    else if (n.includes(q)) contienen.push(c);
+    const nn = conNumeros(n);
+    if (n.startsWith(q) || nn.startsWith(qn)) empiezan.push(c);
+    else if (dentro(n, q) || desdePalabra(nn, qn)) contienen.push(c);
   }
   // Nombres alternos (src/lib/nombresAlternos.js): la colonia oficial sale
   // con `tambien` = la línea que explica por qué apareció. Una colonia solo
   // sale una vez aunque varios de sus nombres alternos coincidan.
   const qa = sinTitulos(q);
+  const qan = sinTitulos(qn);
   if (qa.length >= 3) {
     const yaConAlias = new Set();
     for (const { k, alias, tipo } of NOMBRES_ALTERNOS) {
       if (yaConAlias.has(k)) continue;
       const a = sinTitulos(normalizar(alias));
-      if (!a.includes(qa)) continue;
+      const an = sinTitulos(conNumeros(normalizar(alias)));
+      if (!dentro(a, qa) && !desdePalabra(an, qan)) continue;
       const c = colonias.find((x) => x.k === k);
       if (!c) continue;
       yaConAlias.add(k);
@@ -81,6 +91,30 @@ export async function buscarColonias(texto) {
   }
   return [...empiezan, ...contienen].slice(0, 20);
 }
+
+// Números escritos con letra → cifra, en texto ya normalizado (minúsculas, sin
+// acentos): "cuatro de marzo" → "4 de marzo", "veintiuno" → "21". Cubre del 1
+// al 31 (días del mes, que es casi siempre lo que traen los nombres de
+// colonias) y "primero". "una" NO se convierte: es palabra común.
+const NUMERO_CON_LETRA = {
+  uno: 1, primero: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7,
+  ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12, trece: 13, catorce: 14,
+  quince: 15, dieciseis: 16, diecisiete: 17, dieciocho: 18, diecinueve: 19,
+  veinte: 20, veintiuno: 21, veintiun: 21, veintidos: 22, veintitres: 23,
+  veinticuatro: 24, veinticinco: 25, veintiseis: 26, veintisiete: 27,
+  veintiocho: 28, veintinueve: 29, treinta: 30
+};
+const conNumeros = (s) =>
+  s
+    .replace(/\btreinta y uno\b/g, '31')
+    .replace(/\b(diez|veinte) y (\w+)\b/g, (m, d, u) =>
+      NUMERO_CON_LETRA[u] && NUMERO_CON_LETRA[u] < 10 ? String(NUMERO_CON_LETRA[d] + NUMERO_CON_LETRA[u]) : m
+    )
+    .replace(/\b[a-z]+\b/g, (w) => (w in NUMERO_CON_LETRA ? String(NUMERO_CON_LETRA[w]) : w));
+
+// Con números hay que comparar desde el inicio de una palabra: si no, "2 de
+// octubre" encontraría también "22 de octubre".
+const desdePalabra = (texto, buscado) => (' ' + texto).includes(' ' + buscado);
 
 const ETIQUETA_ALTERNO = {
   alias: 'también le dicen: ',
