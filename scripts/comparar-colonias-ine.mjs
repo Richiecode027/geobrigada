@@ -89,10 +89,17 @@ const inegi = colonias.map((c) => {
 }).filter(Boolean);
 
 // --- 3) comparar ---------------------------------------------------------------
+// "Cinco de Mayo" y "5 DE MAYO" son el mismo nombre.
+const NUMEROS = Object.fromEntries(
+  ['UNO', 'DOS', 'TRES', 'CUATRO', 'CINCO', 'SEIS', 'SIETE', 'OCHO', 'NUEVE', 'DIEZ', 'ONCE',
+    'DOCE', 'TRECE', 'CATORCE', 'QUINCE', 'DIECISEIS', 'DIECISIETE', 'DIECIOCHO', 'DIECINUEVE',
+    'VEINTE'].map((w, i) => [w, String(i + 1)])
+);
 const norm = (s) =>
   s.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase()
     .replace(/[.,"'()\-]/g, ' ')
     .replace(/\bAMP\b/g, 'AMPLIACION')
+    .replace(/\b[A-Z]+\b/g, (w) => NUMEROS[w] || w)
     .replace(/\b(COL|COLONIA|FRACC|FRACCIONAMIENTO|U HAB|UNIDAD HABITACIONAL|CONJ HAB|CONJUNTO HABITACIONAL|RES|RESIDENCIAL|INFONAVIT|FOVISSSTE|DR|DOCTOR|LIC|GRAL|GENERAL|ING|PROF|EL|LA|LOS|LAS|DE|DEL|Y)\b/g, ' ')
     .replace(/\s+/g, ' ').trim();
 function distancia(a, b) { // Levenshtein
@@ -119,16 +126,40 @@ function encimado(a, b) {
   } catch { return 0; }
 }
 
-const A = [], B = [], C = [];
+const A = [], B = [], C = [], D = [];
 for (const c of ine) {
   let mejor = null;
+  const tocadas = [];
   for (const z of inegi) {
     if (!cruzan(c.bbox, z.bbox)) continue;
     const area = encimado(c.geo, z.geo);
     if (!area) continue;
+    tocadas.push({ z, area });
     if (!mejor || area > mejor.area) mejor = { z, area };
   }
   if (!mejor) continue;
+  // D) Al revés que C: zonas INEGI que caben (casi) completas DENTRO de una
+  // colonia del INE más grande — p. ej. el fraccionamiento Luis Córdoba Reyes
+  // dentro de LOMA COLORADA (49 ha; el fraccionamiento es el 22 %). El nombre
+  // del INE es el de toda el área. Si esa colonia del INE solo contiene una
+  // zona INEGI, se toma como otro nombre del mismo lugar; si contiene varias,
+  // como "es parte de".
+  const dentro = tocadas.filter(
+    (t) => t.area / t.z.area >= 0.9 && t.area / c.area < 0.7 && !mismoNombre(c.nombre, t.z.n)
+  );
+  // "Otro nombre del mismo lugar" solo si esta zona se lleva casi todo lo que
+  // la colonia del INE comparte con el catálogo (≥ 90 %): el resto de la
+  // colonia del INE es terreno fuera del catálogo, no otras colonias. Si no,
+  // la colonia del INE abarca a varias del catálogo → "es parte de".
+  const tocadoTotal = tocadas.reduce((a, t) => a + t.area, 0);
+  for (const t of dentro) {
+    D.push({
+      ine: c.nombre, cp: c.cp, inegi: t.z.n, k: t.z.k, viv: t.z.v,
+      cubreIne: +(t.area / c.area).toFixed(2), cubreInegi: +(t.area / t.z.area).toFixed(2),
+      zonasDentro: dentro.length,
+      unica: t.area / tocadoTotal >= 0.9
+    });
+  }
   const { z, area } = mejor;
   const cubreIne = area / c.area;   // qué parte de la colonia del INE cae en la del INEGI
   const cubreInegi = area / z.area; // y al revés
@@ -164,6 +195,7 @@ const resultado = {
   generado: new Date().toISOString(),
   fuente: 'INE BGD (capa COLONIA, municipio 54) vs public/colonias_morelia.json',
   A_parentesis: A.sort(orden), B_mismo_contorno: B.sort(orden),
+  D_zona_dentro_de_colonia_ine: D.sort(orden),
   C_dentro_de_otra: C.sort(orden), puntuales: P.sort(orden)
 };
 fs.writeFileSync(SALIDA, JSON.stringify(resultado, null, 1));
@@ -171,6 +203,8 @@ console.log(`A) nombre entre paréntesis: ${A.length}`);
 for (const f of A) console.log(`   ${f.inegi}  ←  "${f.alterno}"   [INE: ${f.ine}]`);
 console.log(`B) mismo contorno, otro nombre: ${B.length}`);
 for (const f of B) console.log(`   ${f.inegi}  ←  "${f.ine}"  (${Math.round(f.cubreIne * 100)}%/${Math.round(f.cubreInegi * 100)}%)`);
+console.log(`D) zona INEGI dentro de una colonia INE más grande: ${D.length}`);
+for (const f of D) console.log(`   ${f.inegi}  ⊂  "${f.ine}"  (${Math.round(f.cubreIne * 100)}% de ella; ${f.zonasDentro} zona(s) dentro)`);
 console.log(`C) dentro de otra zona INEGI, otro nombre: ${C.length} · puntuales con otro nombre: ${P.length}`);
 console.log('Detalle en ' + SALIDA);
 
@@ -182,10 +216,13 @@ console.log('Detalle en ' + SALIDA);
 // OTRA colonia del INEGI: ahí el INE y el INEGI trazan distinto el límite, y
 // buscar ese nombre ya lleva a la colonia correcta; agregarlo confundiría.
 const normInegi = inegi.map((z) => ({ k: z.k, x: norm(z.n) }));
+// "Contiene" solo cuenta si lo contenido es un nombre de verdad (≥ 8 letras):
+// si no, una colonia llamada solo "La Loma" tumbaba "LOMA COLORADA".
+const contiene = (a, b) => b.length >= 8 && a.includes(b);
 const chocaConOtra = (nombre, k) => {
   const y = norm(nombre);
   if (y.length < 3) return true;
-  return normInegi.some((z) => z.k !== k && z.x && (z.x === y || z.x.includes(y) || y.includes(z.x)));
+  return normInegi.some((z) => z.k !== k && z.x && (z.x === y || contiene(z.x, y) || contiene(y, z.x)));
 };
 const PEQUENAS = new Set(['de', 'del', 'la', 'las', 'los', 'el', 'y', 'en']);
 const bonito = (s) =>
@@ -208,7 +245,10 @@ function agregar(k, alias, tipo) {
 for (const f of A) for (const parte of f.ine.split(/[()]/)) agregar(f.k, parte, 'alias');
 for (const f of B) agregar(f.k, f.ine, 'alias');
 for (const f of [...C, ...P]) agregar(f.k, f.ine, 'incluye');
+for (const f of D) {
+  for (const parte of f.ine.split(/[()]/)) agregar(f.k, parte, f.unica ? 'alias' : 'parte');
+}
 lista.sort((a, b) => a.k.localeCompare(b.k) || a.alias.localeCompare(b.alias, 'es'));
 fs.writeFileSync('src/lib/nombresAlternosINE.json', JSON.stringify(lista));
 const cuenta = (t) => lista.filter((x) => x.tipo === t).length;
-console.log(`→ src/lib/nombresAlternosINE.json: ${cuenta('alias')} "también le dicen" + ${cuenta('incluye')} "aquí queda"`);
+console.log(`→ src/lib/nombresAlternosINE.json: ${cuenta('alias')} "también le dicen" + ${cuenta('incluye')} "aquí queda" + ${cuenta('parte')} "es parte de"`);

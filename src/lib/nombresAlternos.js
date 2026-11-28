@@ -17,6 +17,8 @@
 //   tipo   = 'alias'   → "también le dicen: …" (el mismo lugar, otro nombre)
 //            'incluye' → "aquí queda: …" (un fraccionamiento o etapa más chica
 //                        que el INEGI cuenta dentro de esta zona)
+//            'parte'   → "es parte de: …" (al revés: el INE llama así a un área
+//                        más grande que abarca esta zona y otras)
 
 import DEL_INE from './nombresAlternosINE.json';
 

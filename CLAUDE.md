@@ -78,7 +78,11 @@ para brigadistas, registro de material repartido.
   833 colonias de Morelia, cruzadas por ÁREA encimada con el catálogo
   INEGI): nombres entre paréntesis del INE y contornos casi iguales con otro
   nombre → "también le dicen"; colonias del INE metidas dentro de una zona
-  INEGI más grande → "aquí queda". Descarta cualquier nombre que choque con
+  INEGI más grande → "aquí queda"; al revés, zona INEGI metida (≥ 90 %)
+  dentro de una colonia del INE más grande → "también le dicen" si esa
+  zona es lo único del catálogo que toca la colonia del INE (ej. Luis
+  Córdoba Reyes = 22 % de LOMA COLORADA, el resto está fuera del catálogo)
+  o "es parte de" si abarca varias. Descarta cualquier nombre que choque con
   el de OTRA colonia INEGI (ahí las instituciones trazan distinto el
   límite). El reporte completo queda en datos-fuente/ine/
   comparacion-colonias.json. A mano solo nombres confirmados: una lista

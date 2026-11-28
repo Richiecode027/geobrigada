@@ -69,7 +69,7 @@ export async function buscarColonias(texto) {
       const c = colonias.find((x) => x.k === k);
       if (!c) continue;
       yaConAlias.add(k);
-      const tambien = (tipo === 'incluye' ? 'aquí queda: ' : 'también le dicen: ') + alias;
+      const tambien = (ETIQUETA_ALTERNO[tipo] || ETIQUETA_ALTERNO.alias) + alias;
       const conAlias = { ...c, tambien };
       const i = empiezan.indexOf(c);
       const j = contienen.indexOf(c);
@@ -81,6 +81,12 @@ export async function buscarColonias(texto) {
   }
   return [...empiezan, ...contienen].slice(0, 20);
 }
+
+const ETIQUETA_ALTERNO = {
+  alias: 'también le dicen: ',
+  incluye: 'aquí queda: ',
+  parte: 'es parte de: '
+};
 
 // Para comparar nombres alternos sin que estorben puntos ni títulos:
 // "Dr. Ignacio Chávez", "doctor ignacio chavez" e "ignacio chavez" son lo mismo.
