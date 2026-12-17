@@ -28,7 +28,10 @@ import proj4 from 'proj4';
 import * as turf from '@turf/turf';
 import { pointInAnyRing, simplifyRing } from '../src/lib/geo.js';
 
-const TEMP = process.env.TEMP || '/tmp';
+// Carpeta fija del proyecto (en .gitignore), no la temporal de Windows: ahí la
+// limpieza automática borró estas descargas dos veces.
+const TEMP = 'datos-fuente/inegi';
+fs.mkdirSync(TEMP, { recursive: true });
 
 const CENSO_URL =
   'https://www.inegi.org.mx/contenidos/programas/ccpv/2020/datosabiertos/ageb_manzana/ageb_mza_urbana_16_cpv2020_csv.zip';

@@ -38,7 +38,7 @@ para brigadistas, registro de material repartido.
   BGD del INE>"` (mismo archivo que build-distritos) arma
   public/secciones_morelia.json (428 secciones, ~370 KB) con el mismo formato
   {colonias, polys} y clave "S"+número (S2881), más dl/df (distritos) y
-  v/vt/p/d del censo (reusa de TEMP los archivos de build-poblacion). OJO: el
+  v/vt/p/d del censo (reusa de datos-fuente/inegi los archivos de build-poblacion). OJO: el
   INE numera Morelia como municipio 54 (el INEGI, 053): se busca por nombre.
   src/lib/colonias.js resuelve las claves "S…" contra ese archivo (que solo se
   baja al usarlo), así que una sección se busca por número, se planea, se
@@ -92,10 +92,33 @@ para brigadistas, registro de material repartido.
   sacada de un chat de IA resultó casi toda falsa (Nueva Chapultepec ≠
   Chapultepec Sur, Infonavit La Colina y Lázaro Cárdenas están a 5.6 km —
   en el catálogo INEGI son colonias distintas).
+- RESULTADOS ELECTORALES (dic 2026): `node scripts/build-resultados.mjs` arma
+  public/resultados_morelia.json con el cómputo oficial 2024 del IEM
+  (ayuntamiento y diputaciones locales, base_siee en datos-fuente/iem/) y
+  aborta si las sumas no cuadran con los totales oficiales. Trae también
+  `cruce` (colonia → secciones, por población de cada manzana) y `hijas`:
+  7 secciones de 2024 que el INE partió en 46 nuevas. OJO: esa equivalencia
+  se DEDUJO (distrito, vecindad y población), no sale de una tabla oficial.
+  El dato por sección es oficial; el de COLONIA es una estimación (`~` en
+  pantalla). Vista src/views/Resultados.jsx (lib/resultados.js), con
+  "A dónde ir" = lib/prioridad.js: personas por convencer (pesa más donde
+  quedó cerrado, nada con 25+ puntos de diferencia) + afines que no votaron,
+  menos lo ya caminado. Los colores de "ganamos o perdimos" son verde
+  azulado/naranja a propósito: azul/rojo se leería como partidos. La fuerza
+  propia se elige en pantalla (localStorage `geobrigada_mi_fuerza`).
+- TABLERO (dic 2026): src/views/Tablero.jsx. Viviendas cubiertas = "v" de la
+  colonia × parte reportada de su ruta (lib/avance.js: con 3 equipos, cada uno
+  vale un tercio; si un equipo salió dos veces cuenta su mejor vuelta). Las
+  zonas dibujadas a mano no suman (no hay censo). Terminada = 80 %. Meta: el
+  plan de Brigadas, todo Morelia o un distrito; meta y fecha límite viven solo
+  en ese aparato (`geobrigada_meta`). Reporte semanal (lunes a domingo) en
+  PDF (lib/pdfSimple.js, escrito a mano para no sumar dependencias) y Excel
+  (lib/reporteSemanal.js). Sin contraseña todavía, por decisión del usuario.
 - ARCHIVOS FUENTE: las descargas pesadas (BGD del INE `16 MICHOACAN DE
-  OCAMPO.7z`, etc.) viven en `datos-fuente/` (en .gitignore). NUNCA en
+  OCAMPO.7z`, INEGI en `inegi/`, IEM en `iem/`) viven en `datos-fuente/` (en .gitignore). NUNCA en
   carpetas temporales: el .7z se perdió una vez así y hubo que volver a
-  bajarlo. Los scripts que lo usan (build-distritos, build-secciones,
+  bajarlo (y las del INEGI, dos: por eso los scripts build-* del catálogo ya
+  no usan la carpeta TEMP del sistema). Los scripts que lo usan (build-distritos, build-secciones,
   comparar-colonias-ine) reciben esa ruta.
 - OVERPASS (nov 2026): overpass-api.de daba 502 y kumi/private.coffee no
   respondían; se agregó el espejo de VK (maps.mail.ru), que tarda 17-40 s por

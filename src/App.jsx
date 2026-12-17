@@ -8,6 +8,8 @@ import Historial from './views/Historial.jsx';
 import EnVivo from './views/EnVivo.jsx';
 import Cobertura from './views/Cobertura.jsx';
 import Bardas from './views/Bardas.jsx';
+import Resultados from './views/Resultados.jsx';
+import Tablero from './views/Tablero.jsx';
 
 const TABS = [
   { id: 'coordinador', titulo: 'Planear' },
@@ -15,7 +17,9 @@ const TABS = [
   { id: 'envivo', titulo: 'En vivo' },
   { id: 'cobertura', titulo: 'Cobertura' },
   { id: 'historial', titulo: 'Historial' },
-  { id: 'brigadas', titulo: 'Brigadas' }
+  { id: 'brigadas', titulo: 'Brigadas' },
+  { id: 'resultados', titulo: 'Resultados' },
+  { id: 'tablero', titulo: 'Tablero' }
 ];
 
 export default function App() {
@@ -78,6 +82,8 @@ export default function App() {
       {tab === 'envivo' && <EnVivo />}
       {tab === 'cobertura' && <Cobertura />}
       {tab === 'historial' && <Historial />}
+      {tab === 'resultados' && <Resultados onPlanear={planearColonia} />}
+      {tab === 'tablero' && <Tablero />}
     </div>
   );
 }

@@ -457,3 +457,151 @@ table.reportes th { color: var(--azul); }
   padding: 10px;
   font-size: 0.88rem;
 }
+
+/* ---------- Resultados (votación 2024 y prioridad de colonias) ---------- */
+.selector {
+  width: 100%;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid var(--borde);
+  background: #fff;
+  font: inherit;
+  font-size: 0.92rem;
+  color: inherit;
+}
+.partes { display: flex; gap: 4px; background: #eef2f6; border-radius: 10px; padding: 4px; }
+.partes button {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  color: var(--azul);
+  border-radius: 8px;
+  padding: 8px 6px;
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+.partes button.activa { background: #fff; font-weight: 700; box-shadow: 0 1px 2px rgba(0,0,0,0.15); }
+.leyenda { list-style: none; margin: 4px 0 10px; padding: 0; font-size: 0.82rem; }
+.leyenda li { display: flex; align-items: center; gap: 8px; padding: 1px 0; }
+.leyenda span { width: 16px; height: 12px; border-radius: 3px; flex-shrink: 0; }
+.ficha-resultado {
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin: 12px 0 0;
+}
+.ficha-balance { font-size: 0.9rem; background: #f4f6f8; border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; }
+.tabla-votos { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+.tabla-votos th { text-align: left; font-weight: 500; padding: 3px 8px 3px 0; }
+.tabla-votos .celda-barra { width: 34%; }
+.tabla-votos .celda-barra span { display: block; height: 10px; border-radius: 0 4px 4px 0; min-width: 2px; }
+.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; padding-left: 8px; }
+.tenue { color: #666; }
+.filtros, .tablero-filtros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+.filtros label, .tablero-filtros label { font-size: 0.82rem; font-weight: 600; color: var(--azul); }
+.filtros label:nth-child(-n+2) { grid-column: 1 / -1; } /* textos largos: renglón completo */
+.filtros .selector, .tablero-filtros .selector { display: block; margin-top: 3px; font-weight: 400; color: #1a1a2e; }
+.prioridad { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #eef1f4; padding: 8px 0; }
+.prioridad.activa { background: #f4f9fd; }
+.prioridad-datos {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 10px;
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.prioridad .cuerpo { flex: 1; min-width: 0; font-size: 0.92rem; }
+.prioridad .detalle { display: block; font-size: 0.8rem; color: #555; }
+/* Número de lugar: igual en la lista y en el mapa, para ligarlos a la vista. */
+.lugar, .etiqueta-lugar div {
+  width: 24px; height: 24px;
+  border-radius: 50%;
+  background: #1a1a2e;
+  border: 2px solid #fff;
+  box-sizing: border-box;
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.etiqueta-lugar { background: none; border: none; }
+.barra-prioridad, .medidor { display: block; background: #dcebfb; border-radius: 4px; overflow: hidden; }
+.barra-prioridad { height: 6px; margin: 4px 0; }
+.barra-prioridad span, .medidor span { display: block; height: 100%; background: #257de0; border-radius: 0 4px 4px 0; }
+.explicacion { font-size: 0.85rem; margin-top: 10px; }
+.explicacion summary { cursor: pointer; color: var(--azul); font-weight: 600; }
+
+/* ---------- Tablero del coordinador ---------- */
+.tablero { flex: 1; min-height: 0; overflow-y: auto; padding: 12px; }
+.tablero > * { max-width: 1000px; margin-left: auto; margin-right: auto; }
+.tablero-filtros { margin-top: 0; }
+.tarjeta { background: #fff; border: 1px solid var(--borde); border-radius: 12px; padding: 14px; margin-top: 12px; }
+.tarjeta h2 { font-size: 1rem; margin: 0 0 8px; color: var(--azul); }
+.tarjeta p { margin: 6px 0 0; font-size: 0.92rem; }
+.principal .cifra { font-size: 3.2rem; font-weight: 700; line-height: 1; margin-bottom: 10px; }
+.medidor { height: 10px; }
+.cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 12px; }
+.cifras .tarjeta { margin: 0; display: flex; flex-direction: column; gap: 2px; font-size: 0.82rem; color: #555; }
+.cifras strong { font-size: 1.6rem; color: #1a1a2e; font-weight: 700; }
+.cifras small { font-size: 0.9rem; font-weight: 400; color: #555; }
+.tabla-ancha { overflow-x: auto; }
+.tabla-avance { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.tabla-avance th, .tabla-avance td { text-align: left; padding: 8px 8px 8px 0; border-bottom: 1px solid #eef1f4; }
+.tabla-avance thead th { font-size: 0.78rem; color: #555; font-weight: 600; vertical-align: bottom; }
+.tabla-avance tbody th { font-weight: 600; white-space: nowrap; }
+.tabla-avance .num { text-align: right; padding-left: 8px; }
+.con-medidor { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.con-medidor .medidor { width: 90px; flex-shrink: 0; height: 8px; }
+.grafica-semanas { display: flex; gap: 2px; height: 170px; }
+.columna { flex: 1; min-width: 0; display: flex; flex-direction: column; position: relative; outline-offset: 2px; }
+.columna .area {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+.columna .fuste { width: 60%; max-width: 24px; background: #257de0; border-radius: 4px 4px 0 0; flex-shrink: 0; }
+.columna .valor { font-size: 0.78rem; height: 18px; flex-shrink: 0; white-space: nowrap; }
+.columna .pie {
+  font-size: 0.72rem;
+  color: #666;
+  border-top: 1px solid var(--borde);
+  text-align: center;
+  padding-top: 4px;
+  height: 22px;
+  white-space: nowrap;
+}
+.columna .globo {
+  display: none;
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #1a1a2e;
+  color: #fff;
+  font-size: 0.78rem;
+  border-radius: 6px;
+  padding: 5px 8px;
+  white-space: nowrap;
+  z-index: 2;
+  pointer-events: none;
+}
+.columna:hover .globo, .columna:focus .globo { display: block; }
+.columna:nth-child(-n+2) .globo { left: 0; transform: none; }
+.columna:nth-last-child(-n+2) .globo { left: auto; right: 0; transform: none; }

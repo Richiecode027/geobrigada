@@ -15,7 +15,10 @@ import shapefile from 'shapefile';
 import proj4 from 'proj4';
 import { simplifyRing } from '../src/lib/geo.js';
 
-const TEMP = process.env.TEMP || '/tmp';
+// Carpeta fija del proyecto (en .gitignore), no la temporal de Windows: ahí la
+// limpieza automática borró estas descargas dos veces.
+const TEMP = 'datos-fuente/inegi';
+fs.mkdirSync(TEMP, { recursive: true });
 const ZIP_URL =
   'https://www.inegi.org.mx/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/delimitaciones/794551132180_s.zip';
 const ZIP = path.join(TEMP, 'dcah2024.zip');

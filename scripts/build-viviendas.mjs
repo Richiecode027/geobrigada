@@ -17,7 +17,10 @@ import shapefile from 'shapefile';
 import proj4 from 'proj4';
 import { pointInAnyRing } from '../src/lib/geo.js';
 
-const TEMP = process.env.TEMP || '/tmp';
+// Carpeta fija del proyecto (en .gitignore), no la temporal de Windows: ahí la
+// limpieza automática borró estas descargas dos veces.
+const TEMP = 'datos-fuente/inegi';
+fs.mkdirSync(TEMP, { recursive: true });
 
 // --- 1) Censo: viviendas por manzana --------------------------------------
 const CENSO_URL =

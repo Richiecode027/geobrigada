@@ -24,7 +24,12 @@ export function useMap(containerRef, opciones = {}) {
       maxZoom: 19
     }).addTo(m);
     setMap(m);
-    return () => m.remove();
+    return () => {
+      // Si se cambia de pestaña a medio zoom, Leaflet deja un temporizador que
+      // despierta con el mapa ya borrado y truena; con esto no hace nada.
+      m._animatingZoom = false;
+      m.remove();
+    };
   }, []);
   return map;
 }

@@ -97,7 +97,10 @@ const zonas = secciones.map((s) => {
 });
 
 // --- 3) censo por manzana (opcional: si faltan los archivos, sale sin datos) --
-const TEMP = process.env.TEMP || os.tmpdir();
+// Carpeta fija del proyecto (en .gitignore), no la temporal de Windows: ahí la
+// limpieza automática borró estas descargas dos veces.
+const TEMP = 'datos-fuente/inegi';
+fs.mkdirSync(TEMP, { recursive: true });
 const CSV = path.join(TEMP, 'ageb_mza_urbana_16_cpv2020', 'conjunto_de_datos', 'conjunto_de_datos_ageb_urbana_16_cpv2020.csv');
 const MG = path.join(TEMP, 'mg16', 'conjunto_de_datos');
 let conCenso = false;

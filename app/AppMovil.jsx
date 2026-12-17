@@ -12,6 +12,8 @@ import EnVivo from '../src/views/EnVivo.jsx';
 import Cobertura from '../src/views/Cobertura.jsx';
 import Historial from '../src/views/Historial.jsx';
 import Brigadas from '../src/views/Brigadas.jsx';
+import Resultados from '../src/views/Resultados.jsx';
+import Tablero from '../src/views/Tablero.jsx';
 import Recorrido from './views/Recorrido.jsx';
 import Preparar from './views/Preparar.jsx';
 import { abrirLink } from './lib/abrirLink.js';
@@ -27,6 +29,8 @@ const MAS = [
   { id: 'cobertura', icono: '🎨', titulo: 'Cobertura', texto: 'Colonias y cuadras ya cubiertas' },
   { id: 'historial', icono: '📋', titulo: 'Historial', texto: 'Reportes de todos los equipos' },
   { id: 'brigadas', icono: '👥', titulo: 'Brigadas', texto: 'Repartir colonias entre brigadas' },
+  { id: 'resultados', icono: '🗳️', titulo: 'Resultados', texto: 'Cómo se votó en 2024 y a dónde conviene ir' },
+  { id: 'tablero', icono: '📊', titulo: 'Tablero', texto: 'Avance contra la meta y reporte semanal' },
   { id: 'preparar', icono: '🔧', titulo: 'Preparar teléfono', texto: 'Permisos para grabar con la pantalla apagada' }
 ];
 const TITULOS = Object.fromEntries([...BARRA, ...MAS].map((s) => [s.id, s.titulo]));
@@ -92,6 +96,10 @@ export default function AppMovil() {
     []
   );
 
+  const planear = (c) => {
+    setContexto({ ...c, sello: Date.now() });
+    setSeccion('coordinador');
+  };
   const preparar = () => setSeccion('preparar');
   const enBarra = MAS.some((m) => m.id === seccion) ? 'mas' : seccion;
 
@@ -115,14 +123,9 @@ export default function AppMovil() {
           {seccion === 'envivo' && <EnVivo />}
           {seccion === 'cobertura' && <Cobertura />}
           {seccion === 'historial' && <Historial />}
-          {seccion === 'brigadas' && (
-            <Brigadas
-              onPlanear={(c) => {
-                setContexto({ ...c, sello: Date.now() });
-                setSeccion('coordinador');
-              }}
-            />
-          )}
+          {seccion === 'brigadas' && <Brigadas onPlanear={planear} />}
+          {seccion === 'resultados' && <Resultados onPlanear={planear} />}
+          {seccion === 'tablero' && <Tablero />}
           {seccion === 'preparar' && <Preparar />}
           {seccion === 'mas' && (
             <div className="pagina menu-mas">

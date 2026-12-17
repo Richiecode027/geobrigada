@@ -126,6 +126,25 @@ export async function cargarReportesNube() {
   return (await res.json()).map(aReporte);
 }
 
+// Todos los reportes pero SIN el recorrido del GPS (que es casi todo el peso):
+// para sumar avances basta con los números. Por páginas, sin tope de 500.
+export async function cargarReportesResumen() {
+  if (!nubeConfigurada()) return [];
+  const columnas =
+    'id,fecha,colonia,col,equipo,n_equipos,actividad,campana,brigada,km,porcentaje,entregados,notas';
+  const todos = [];
+  for (let desde = 0; ; desde += 1000) {
+    const res = await fetch(
+      `${SUPABASE_URL}/rest/v1/reportes?select=${columnas}&order=id.asc&limit=1000&offset=${desde}`,
+      { headers: cabeceras() }
+    );
+    if (!res.ok) throw new Error('la nube respondió ' + res.status);
+    const filas = await res.json();
+    todos.push(...filas.map(aReporte));
+    if (filas.length < 1000) return todos;
+  }
+}
+
 // ---------- posiciones en vivo (una fila por equipo, se va actualizando) ----
 
 export async function subirPosicion(p) {
