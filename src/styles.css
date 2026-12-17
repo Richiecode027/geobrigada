@@ -705,3 +705,9 @@ table.reportes th { color: var(--azul); }
 .aviso-nuevo .aviso-texto { margin: 6px 0 12px; font-size: 1.05rem; white-space: pre-wrap; max-height: 40dvh; overflow-y: auto; }
 .aviso-nuevo .fila { margin: 0; }
 .aviso-nuevo .boton { min-height: 44px; }
+
+/* Al tocar una zona o sección, el navegador le ponía un recuadro naranja
+   alrededor. La zona elegida ya se marca con su contorno oscuro. */
+path.leaflet-interactive:focus {
+  outline: none;
+}
