@@ -24,6 +24,7 @@ import {
   borrarRutaActiva
 } from '../../src/lib/storage.js';
 import { subirReporte, encolarPendiente, subirPosicion } from '../../src/lib/nube.js';
+import { cargarYo } from '../../src/lib/campana.js';
 import { compartirGPX } from '../../src/lib/gpx.js';
 import { Rastreo, puntosDesde, telefonoListo } from '../lib/rastreo.js';
 import {
@@ -222,7 +223,8 @@ export default function Recorrido({ params, visible, alPreparar, alAnotar }) {
       n_equipos: params.nEquipos,
       actividad: params.actividad,
       campana: params.campana || null,
-      brigada: params.brigada || null
+      // Sin brigada en el link vale la del aparato: de ella dependen los avisos.
+      brigada: params.brigada || cargarYo().brigada || null
     };
   }
   function reportarEnVivo(p) {
