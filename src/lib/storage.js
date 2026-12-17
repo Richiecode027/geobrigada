@@ -44,6 +44,8 @@ export function guardarReporte(reporte) {
   const todos = cargarReportes();
   todos.unshift({ ...reporte, id: Date.now().toString(36) });
   localStorage.setItem(KEY_REPORTES, JSON.stringify(todos));
+  // Lo escucha src/lib/campana.js para apuntarle los km a quien caminó.
+  window.dispatchEvent(new CustomEvent('geobrigada:reporte', { detail: reporte }));
 }
 
 export function borrarReporte(id) {

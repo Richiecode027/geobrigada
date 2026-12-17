@@ -13,7 +13,7 @@ import { ringsBounds } from '../lib/geo.js';
 import { linkEquipo } from '../lib/links.js';
 import { cargarActividades, recordarActividad } from '../lib/storage.js';
 
-export default function Coordinador({ contexto }) {
+export default function Coordinador({ contexto, onAvisar }) {
   const mapaRef = useRef(null);
   const panelRef = useRef(null);
   const map = useMap(mapaRef);
@@ -387,6 +387,17 @@ export default function Coordinador({ contexto }) {
     window.open('https://wa.me/?text=' + encodeURIComponent(texto), '_blank');
   }
 
+  // Lo mismo, pero como aviso dentro de la app (Campaña › Avisos): se deja
+  // escrito y el coordinador lo revisa antes de mandarlo.
+  function avisarEnApp(i) {
+    onAvisar({
+      texto: `Ruta para el Equipo ${i + 1}: ${colonia.nombre}, ${equipos[i].km.toFixed(1)} km.`,
+      brigada: brigada.trim(),
+      equipo: String(i + 1),
+      link: link(i)
+    });
+  }
+
   // Un solo mensaje con TODOS los links, para mandarlo al grupo de la brigada.
   function compartirTodosWhatsApp() {
     const lineas = equipos.map((eq, i) => {
@@ -619,6 +630,11 @@ export default function Coordinador({ contexto }) {
                   <button className="boton exito mini" onClick={() => compartirWhatsApp(i)}>
                     Enviar por WhatsApp
                   </button>
+                  {onAvisar && (
+                    <button className="boton suave mini" onClick={() => avisarEnApp(i)}>
+                      📣 Avisar en la app
+                    </button>
+                  )}
                 </div>
               </div>
             ))}

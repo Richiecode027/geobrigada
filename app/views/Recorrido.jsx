@@ -45,7 +45,7 @@ const PRECISION_MAX_M = 50;
 // ~40 m en grados: descarta de un vistazo lo lejano antes de medir bien.
 const CERCA_GRADOS = 0.0004;
 
-export default function Recorrido({ params, visible, alPreparar }) {
+export default function Recorrido({ params, visible, alPreparar, alAnotar }) {
   const mapaRef = useRef(null);
   const map = useMap(mapaRef, { rotar: true });
   const yo = useMiUbicacion(map, { gpsPropio: false });
@@ -716,6 +716,15 @@ export default function Recorrido({ params, visible, alPreparar }) {
                 </button>
                 <button className="boton suave mini" onClick={centrarEnMi}>
                   📍 Centrar en mí
+                </button>
+              </div>
+              {/* Se abre otra sección; el recorrido se sigue grabando. */}
+              <div className="fila">
+                <button className="boton suave mini" onClick={() => alAnotar('simpatizantes')}>
+                  🤝 Anotar simpatizante
+                </button>
+                <button className="boton suave mini" onClick={() => alAnotar('incidentes')}>
+                  ⚠️ Incidente
                 </button>
               </div>
 

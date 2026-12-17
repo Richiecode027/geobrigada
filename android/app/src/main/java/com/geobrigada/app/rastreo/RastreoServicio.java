@@ -49,6 +49,7 @@ public class RastreoServicio extends Service implements LocationListener {
     private static final long REINTENTAR_MS = 180000;
     private static final long SUBIR_MS = 60000;
     private static final long EN_VIVO_MS = 60000;
+    private static final long AVISOS_MS = 120000;
 
     interface Oyente {
         void alGuardar();
@@ -74,6 +75,7 @@ public class RastreoServicio extends Service implements LocationListener {
     private long ultimaPeticion;
     private long ultimaSubida;
     private long ultimaEnVivo;
+    private long ultimosAvisos;
     private String textoNota = "";
 
     static void arrancar(Context c) {
@@ -239,6 +241,11 @@ public class RastreoServicio extends Service implements LocationListener {
                 ultimaEnVivo = ahora;
                 red.execute(() -> Nube.posicion(s.posicion, p.lat, p.lng));
             }
+            if (ahora - ultimosAvisos > AVISOS_MS) {
+                ultimosAvisos = ahora;
+                final boolean aLaVista = pantallaVisible;
+                red.execute(() -> Nube.avisos(getApplicationContext(), s.posicion, aLaVista));
+            }
             mano.postDelayed(this, REVISAR_MS);
         }
     };
@@ -293,6 +300,23 @@ public class RastreoServicio extends Service implements LocationListener {
             .setContentIntent(abrirApp(c))
             .build();
         notificaciones(c).notify(ID_AVISO, n);
+    }
+
+    // Mensaje del coordinador. Cada uno con su número, para que no se tapen.
+    static void avisarMensaje(Context c, String id, String quien, String texto) {
+        if (texto.isEmpty()) return;
+        crearCanales(c);
+        Notification n = new NotificationCompat.Builder(c, CANAL_AVISOS)
+            .setSmallIcon(R.drawable.ic_recorrido)
+            .setContentTitle("📣 " + (quien.isEmpty() ? "Aviso del coordinador" : quien))
+            .setContentText(texto)
+            .setStyle(new NotificationCompat.BigTextStyle().bigText(texto))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setDefaults(NotificationCompat.DEFAULT_ALL)
+            .setAutoCancel(true)
+            .setContentIntent(abrirApp(c))
+            .build();
+        notificaciones(c).notify(id, ID_AVISO, n);
     }
 
     // ---------- cierre ------------------------------------------------------

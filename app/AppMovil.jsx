@@ -14,6 +14,8 @@ import Historial from '../src/views/Historial.jsx';
 import Brigadas from '../src/views/Brigadas.jsx';
 import Resultados from '../src/views/Resultados.jsx';
 import Tablero from '../src/views/Tablero.jsx';
+import { SECCIONES as CAMPANA } from '../src/views/campana/index.jsx';
+import AvisoNuevo from '../src/components/AvisoNuevo.jsx';
 import Recorrido from './views/Recorrido.jsx';
 import Preparar from './views/Preparar.jsx';
 import { abrirLink } from './lib/abrirLink.js';
@@ -27,6 +29,7 @@ const BARRA = [
   { id: 'mas', icono: '☰', titulo: 'Más' }
 ];
 const MAS = [
+  ...CAMPANA,
   { id: 'cobertura', icono: '🎨', titulo: 'Cobertura', texto: 'Colonias y cuadras ya cubiertas' },
   { id: 'historial', icono: '📋', titulo: 'Historial', texto: 'Reportes de todos los equipos' },
   { id: 'brigadas', icono: '👥', titulo: 'Brigadas', texto: 'Repartir colonias entre brigadas' },
@@ -101,6 +104,7 @@ export default function AppMovil() {
   const [params, setParams] = useState(() => leerParametros() || cargarRutaActiva());
   const [seccion, setSeccion] = useState(params ? 'ruta' : 'coordinador');
   const [contexto, setContexto] = useState(null);
+  const [borrador, setBorrador] = useState(null); // lo que otra sección deja ya escrito en una de Campaña
 
   useEffect(() => {
     const alCambiarLink = () => {
@@ -132,15 +136,22 @@ export default function AppMovil() {
     setSeccion('coordinador');
   };
   const preparar = () => setSeccion('preparar');
+  // Ir a una sección desde el menú empieza en limpio; desde otra pantalla, con su borrador.
+  const ir = (id, conQue = null) => {
+    setBorrador(conQue);
+    setSeccion(id);
+  };
+  const deCampana = CAMPANA.find((s) => s.id === seccion);
   const enBarra = MAS.some((m) => m.id === seccion) ? 'mas' : seccion;
 
   return (
     <div className="app app-movil">
+      <AvisoNuevo abrirRuta={(q) => abrirLink('https://geobrigada.netlify.app/' + q)} />
       {/* "Mi ruta" se queda montada aunque se vea otra sección: así no hay que
           volver a calcular la división cada vez que se cambia de pestaña. */}
       {params && (
         <div className="seccion" hidden={seccion !== 'ruta'}>
-          <Recorrido key={JSON.stringify(params)} params={params} visible={seccion === 'ruta'} alPreparar={preparar} />
+          <Recorrido key={JSON.stringify(params)} params={params} visible={seccion === 'ruta'} alPreparar={preparar} alAnotar={(id) => ir(id, {})} />
         </div>
       )}
       {!(seccion === 'ruta' && params) && (
@@ -149,7 +160,7 @@ export default function AppMovil() {
             <h1>{TITULOS[seccion]}</h1>
           </header>
           {seccion === 'ruta' && <SinRuta alPreparar={preparar} />}
-          {seccion === 'coordinador' && <Coordinador contexto={contexto} />}
+          {seccion === 'coordinador' && <Coordinador contexto={contexto} onAvisar={(b) => ir('avisos', b)} />}
           {seccion === 'bardas' && <Bardas />}
           {seccion === 'envivo' && <EnVivo />}
           {seccion === 'cobertura' && <Cobertura />}
@@ -158,10 +169,11 @@ export default function AppMovil() {
           {seccion === 'resultados' && <Resultados onPlanear={planear} />}
           {seccion === 'tablero' && <Tablero />}
           {seccion === 'preparar' && <Preparar />}
+          {deCampana && <deCampana.Vista borrador={borrador || undefined} />}
           {seccion === 'mas' && (
             <div className="pagina menu-mas">
               {MAS.map((m) => (
-                <button key={m.id} onClick={() => setSeccion(m.id)}>
+                <button key={m.id} onClick={() => ir(m.id)}>
                   <span className="icono">{m.icono}</span>
                   <span>
                     <strong>{m.titulo}</strong>
@@ -176,7 +188,7 @@ export default function AppMovil() {
       )}
       <nav className="barra">
         {BARRA.map((s) => (
-          <button key={s.id} className={enBarra === s.id ? 'activa' : ''} onClick={() => setSeccion(s.id)}>
+          <button key={s.id} className={enBarra === s.id ? 'activa' : ''} onClick={() => ir(s.id)}>
             <span className="icono">{s.icono}</span>
             {s.titulo}
           </button>

@@ -438,6 +438,16 @@ export async function liberarReservasBardas(ids) {
   }
 }
 
+// ---------- campaña (dic 2026) -----------------------------------------------
+// Petición directa a la nube, para src/lib/registros.js (tabla `registros`).
+export function pedirNube(ruta, { metodo = 'GET', cuerpo, prefer } = {}) {
+  return fetch(`${SUPABASE_URL}/rest/v1/${ruta}`, {
+    method: metodo,
+    headers: { ...cabeceras(), ...(prefer ? { Prefer: prefer } : {}) },
+    body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo)
+  });
+}
+
 // ---------- respaldo (oct 2026) ----------------------------------------------
 // Lecturas COMPLETAS para src/lib/respaldo.js: la nube responde de a 1000
 // filas como máximo, así que se piden por páginas, ordenadas por la llave

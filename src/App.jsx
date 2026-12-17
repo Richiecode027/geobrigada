@@ -10,6 +10,8 @@ import Cobertura from './views/Cobertura.jsx';
 import Bardas from './views/Bardas.jsx';
 import Resultados from './views/Resultados.jsx';
 import Tablero from './views/Tablero.jsx';
+import Campana from './views/campana/index.jsx';
+import AvisoNuevo from './components/AvisoNuevo.jsx';
 
 const TABS = [
   { id: 'coordinador', titulo: 'Planear' },
@@ -19,7 +21,8 @@ const TABS = [
   { id: 'historial', titulo: 'Historial' },
   { id: 'brigadas', titulo: 'Brigadas' },
   { id: 'resultados', titulo: 'Resultados' },
-  { id: 'tablero', titulo: 'Tablero' }
+  { id: 'tablero', titulo: 'Tablero' },
+  { id: 'campana', titulo: 'Campaña' }
 ];
 
 export default function App() {
@@ -46,13 +49,20 @@ export default function App() {
   // Contexto que la vista Brigadas pasa a Planear al tocar "Planear ▸" en una
   // colonia: lleva la colonia y las etiquetas (campaña, actividad, brigada).
   const [contextoPlanear, setContextoPlanear] = useState(null);
+  // Planear → Campaña › Avisos, con el aviso de la ruta ya escrito.
+  const [campana, setCampana] = useState(null);
 
   // La "key" fuerza a React a desmontar y volver a montar Brigadista cuando
   // cambian los parámetros del link (otro equipo u otra colonia): sin esto,
   // reutiliza la misma pantalla y se queda con la ruta y el GPS del link
   // anterior — solo el título se vería actualizado.
   if (params) {
-    return <Brigadista key={paramsLink ? window.location.search : 'ruta-activa'} params={params} />;
+    return (
+      <>
+        <AvisoNuevo />
+        <Brigadista key={paramsLink ? window.location.search : 'ruta-activa'} params={params} />
+      </>
+    );
   }
 
   function planearColonia(contexto) {
@@ -60,8 +70,14 @@ export default function App() {
     setTab('coordinador');
   }
 
+  function avisar(borrador) {
+    setCampana({ id: 'avisos', borrador, sello: Date.now() });
+    setTab('campana');
+  }
+
   return (
     <div className="app">
+      <AvisoNuevo />
       <header className="encabezado">
         <h1>🗺️ GeoBrigada</h1>
         <nav>
@@ -69,7 +85,10 @@ export default function App() {
             <button
               key={t.id}
               className={tab === t.id ? 'tab activa' : 'tab'}
-              onClick={() => setTab(t.id)}
+              onClick={() => {
+                setCampana(null);
+                setTab(t.id);
+              }}
             >
               {t.titulo}
             </button>
@@ -77,13 +96,14 @@ export default function App() {
         </nav>
       </header>
       {tab === 'brigadas' && <Brigadas onPlanear={planearColonia} />}
-      {tab === 'coordinador' && <Coordinador contexto={contextoPlanear} />}
+      {tab === 'coordinador' && <Coordinador contexto={contextoPlanear} onAvisar={avisar} />}
       {tab === 'bardas' && <Bardas />}
       {tab === 'envivo' && <EnVivo />}
       {tab === 'cobertura' && <Cobertura />}
       {tab === 'historial' && <Historial />}
       {tab === 'resultados' && <Resultados onPlanear={planearColonia} />}
       {tab === 'tablero' && <Tablero />}
+      {tab === 'campana' && <Campana key={campana?.sello || 'menu'} inicial={campana} />}
     </div>
   );
 }

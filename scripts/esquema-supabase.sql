@@ -476,3 +476,71 @@ drop trigger if exists historial_bardas_reservadas on bardas_reservadas;
 create trigger historial_bardas_reservadas
   after insert or update or delete on bardas_reservadas
   for each row execute function registrar_cambio();
+
+-- ---------------------------------------------------------------------------
+-- Campaña (dic 2026): simpatizantes, compromisos, casillas, actas, material,
+-- personal, avisos e incidentes. Todo vive en UNA tabla: `tipo` dice qué es y
+-- `datos` trae sus campos. Así, agregarle un campo a la app no obliga a correr
+-- otro script aquí. (src/lib/registros.js)
+--
+-- El teléfono manda SOLO los campos que cambiaron y aquí se juntan con los que
+-- ya había: si uno anota al representante de una casilla y otro, sin señal,
+-- anota que ya se instaló, se conservan las dos cosas.
+--
+-- Nada se borra: quitar algo le pone datos.borrado = true.
+
+create table if not exists registros (
+  id text primary key,
+  tipo text not null,
+  datos jsonb not null default '{}'::jsonb,
+  dispositivo text,
+  creado timestamptz not null default now(),
+  actualizado timestamptz not null default now()
+);
+
+create index if not exists registros_actualizado on registros (actualizado, id);
+
+alter table registros enable row level security;
+
+drop policy if exists "todos agregan registros" on registros;
+create policy "todos agregan registros"
+  on registros for insert to anon with check (true);
+
+drop policy if exists "todos corrigen registros" on registros;
+create policy "todos corrigen registros"
+  on registros for update to anon using (true) with check (true);
+
+drop policy if exists "todos leen registros" on registros;
+create policy "todos leen registros"
+  on registros for select to anon using (true);
+
+create or replace function juntar_registro()
+returns trigger
+language plpgsql
+as $$
+begin
+  if TG_OP = 'UPDATE' then
+    new.datos := old.datos || new.datos;
+    new.tipo := old.tipo;
+    new.creado := old.creado;
+    -- Mandar dos veces lo mismo (reintento sin señal) no cuenta como cambio.
+    if new.datos = old.datos then
+      return null;
+    end if;
+  end if;
+  -- La hora la pone la base, no el teléfono: de ella depende que los demás
+  -- aparatos sepan qué les falta por bajar.
+  new.actualizado := clock_timestamp();
+  return new;
+end;
+$$;
+
+drop trigger if exists juntar_registros on registros;
+create trigger juntar_registros
+  before insert or update on registros
+  for each row execute function juntar_registro();
+
+drop trigger if exists historial_registros on registros;
+create trigger historial_registros
+  after insert or update or delete on registros
+  for each row execute function registrar_cambio();

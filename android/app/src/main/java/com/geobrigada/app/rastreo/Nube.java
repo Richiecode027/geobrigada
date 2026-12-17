@@ -1,10 +1,15 @@
 package com.geobrigada.app.rastreo;
 
 import android.content.Context;
+import android.content.SharedPreferences;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.text.Normalizer;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.List;
@@ -70,10 +75,77 @@ final class Nube {
         }
     }
 
+    // Avisos del coordinador (Campaña › Avisos) que llegan mientras se camina
+    // con la pantalla apagada. Con la app a la vista los enseña ella, así que
+    // aquí solo se recuerda hasta qué hora ya se vieron.
+    static void avisos(Context ctx, String datos, boolean aLaVista) {
+        SharedPreferences p = ctx.getSharedPreferences("avisos", Context.MODE_PRIVATE);
+        long ahora = System.currentTimeMillis();
+        String desde = p.getString("desde", null);
+        if (aLaVista || desde == null) {
+            // Unos minutos de sobra: mejor avisar dos veces que ninguna.
+            p.edit().putString("desde", iso(ahora - 180000)).apply();
+            if (aLaVista) return;
+            desde = iso(ahora - 180000);
+        }
+        try {
+            JSONObject yo = new JSONObject(datos == null ? "{}" : datos);
+            String r = get(
+                "registros?tipo=eq.aviso&select=id,datos,actualizado&order=actualizado.asc&limit=20&actualizado=gt." +
+                URLEncoder.encode(desde, "UTF-8")
+            );
+            if (r == null) return;
+            JSONArray filas = new JSONArray(r);
+            for (int i = 0; i < filas.length(); i++) {
+                JSONObject f = filas.getJSONObject(i);
+                JSONObject a = f.getJSONObject("datos");
+                if (!a.optBoolean("borrado") && esParaMi(a, yo)) {
+                    RastreoServicio.avisarMensaje(ctx, f.getString("id"), a.optString("quien"), a.optString("texto"));
+                }
+                p.edit().putString("desde", f.getString("actualizado")).apply();
+            }
+        } catch (Exception e) {
+            // Sin señal: se vuelve a preguntar en un rato.
+        }
+    }
+
+    // Las mismas reglas que avisosParaMi en src/lib/campana.js.
+    private static boolean esParaMi(JSONObject a, JSONObject yo) {
+        String brigada = normal(a.optString("brigada"));
+        String equipo = a.optString("equipo");
+        return (
+            (brigada.isEmpty() || brigada.equals(normal(yo.optString("brigada")))) &&
+            (equipo.isEmpty() || equipo.equals(yo.optString("equipo")))
+        );
+    }
+
+    private static String normal(String s) {
+        return Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT).replaceAll("\\s+", " ").trim();
+    }
+
     private static String iso(long t) {
         SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US);
         f.setTimeZone(TimeZone.getTimeZone("UTC"));
         return f.format(new Date(t));
+    }
+
+    private static String get(String ruta) throws Exception {
+        HttpURLConnection c = (HttpURLConnection) new URL(URL_BASE + ruta).openConnection();
+        try {
+            c.setConnectTimeout(15000);
+            c.setReadTimeout(15000);
+            c.setRequestProperty("apikey", LLAVE);
+            c.setRequestProperty("Authorization", "Bearer " + LLAVE);
+            if (c.getResponseCode() != 200) return null;
+            ByteArrayOutputStream o = new ByteArrayOutputStream();
+            try (InputStream i = c.getInputStream()) {
+                byte[] b = new byte[8192];
+                for (int n; (n = i.read(b)) > 0; ) o.write(b, 0, n);
+            }
+            return o.toString("UTF-8");
+        } finally {
+            c.disconnect();
+        }
     }
 
     private static boolean post(String tabla, String cuerpo, String prefer) throws Exception {

@@ -605,3 +605,103 @@ table.reportes th { color: var(--azul); }
 .columna:hover .globo, .columna:focus .globo { display: block; }
 .columna:nth-child(-n+2) .globo { left: 0; transform: none; }
 .columna:nth-last-child(-n+2) .globo { left: auto; right: 0; transform: none; }
+
+/* ---------- Campaña ---------- */
+.campana .campo { display: block; }
+.campana .campo .nota { display: block; margin: 3px 0 0; }
+.campana .tarjeta > input, .campana .tarjeta > .selector, .campana.panel > .selector,
+.campana.panel > input, .campana fieldset > input { margin: 6px 0; }
+.campana .etiqueta { margin-top: 12px; }
+.campana .fila { margin: 8px 0 0; }
+.campana a.boton { text-decoration: none; display: inline-block; }
+.campana .boton.ancho { width: 100%; min-height: 46px; margin-top: 12px; }
+.campana > .boton.exito, .campana > .boton.suave { display: block; margin-top: 12px; }
+.campana .tarjeta h2 { margin-bottom: 4px; }
+.campana .cifras { grid-template-columns: repeat(auto-fit, minmax(95px, 1fr)); }
+.campana summary { cursor: pointer; color: var(--azul); font-size: 0.9rem; padding: 6px 0; }
+.campana fieldset { border: 1px solid var(--borde); border-radius: 8px; margin: 10px 0; padding: 4px 10px 10px; }
+.campana .leyenda { margin: 8px 0; }
+.dos { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0 10px; align-items: start; }
+.dos > * { margin-top: 6px; }
+.selector.corto { width: auto; }
+.yo { font-size: 0.88rem; margin: 10px 0 0; color: #444; }
+.mal { color: #b3261e !important; font-weight: 600; }
+.aviso.bien { background: #eaf6ec; border-color: #b9dfc0; }
+.fichas { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0; }
+.fichas button {
+  min-height: 40px;
+  border: 1px solid var(--borde);
+  border-radius: 20px;
+  background: #fff;
+  color: #333;
+  padding: 6px 14px;
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.fichas button.puesta { background: var(--azul); border-color: var(--azul); color: #fff; font-weight: 600; }
+.casilla { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 0.93rem; }
+.casilla input { width: 22px; height: 22px; flex-shrink: 0; margin: 0; }
+.renglon { border-top: 1px solid #e8ecf0; padding: 10px 0; font-size: 0.93rem; overflow-wrap: anywhere; }
+.renglon .nota { margin: 2px 0 0; }
+.renglon .tenue { font-size: 0.85rem; }
+.renglon.en-linea { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.sello { font-size: 0.75rem; border-radius: 10px; padding: 2px 8px; background: #eef2f6; color: #444; white-space: nowrap; }
+.sello.apoya { background: #dff2e2; color: #1c6b28; }
+.avance-fila { flex-wrap: nowrap; }
+.menu-campana { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; align-content: start; }
+.menu-campana > .tarjeta {
+  margin: 0;
+  max-width: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.menu-campana > .tarjeta:hover { border-color: var(--azul-claro); }
+.menu-campana .icono { font-size: 1.7rem; }
+.menu-campana strong { display: block; color: var(--azul); }
+.menu-campana strong + span { font-size: 0.85rem; color: #5b6673; }
+.sub-campana {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  background: #fff;
+  border-bottom: 1px solid var(--borde);
+  padding: 6px 10px;
+  flex-shrink: 0;
+}
+.sub-campana button {
+  border: 0;
+  background: none;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 0.88rem;
+  color: #444;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.sub-campana button.activa { background: #e6edf4; color: var(--azul); font-weight: 700; }
+/* Encima de todo: los controles de Leaflet llegan hasta z-index 1000. */
+.aviso-nuevo {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 10px);
+  left: 10px;
+  right: 10px;
+  max-width: 520px;
+  margin: 0 auto;
+  z-index: 3000;
+  background: #fff;
+  border: 2px solid var(--azul);
+  border-radius: 12px;
+  box-shadow: 0 6px 28px rgba(0,0,0,0.35);
+  padding: 12px 14px;
+}
+.aviso-nuevo .aviso-de { margin: 0; font-size: 0.82rem; color: #5b6673; }
+.aviso-nuevo .aviso-texto { margin: 6px 0 12px; font-size: 1.05rem; white-space: pre-wrap; max-height: 40dvh; overflow-y: auto; }
+.aviso-nuevo .fila { margin: 0; }
+.aviso-nuevo .boton { min-height: 44px; }

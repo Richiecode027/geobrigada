@@ -24,7 +24,8 @@ const TABLAS = {
   historial_cambios: 'id',
   reportes: 'id',
   rastro_nativo: 'id',
-  posiciones: 'id'
+  posiciones: 'id',
+  registros: 'id'
 };
 
 const dos = (n) => String(n).padStart(2, '0');
