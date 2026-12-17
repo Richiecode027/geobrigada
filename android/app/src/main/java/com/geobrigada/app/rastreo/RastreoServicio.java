@@ -43,6 +43,10 @@ public class RastreoServicio extends Service implements LocationListener {
     private static final long LATIDO_MS = 60000; // parado: un punto por minuto
     private static final long SIN_SENAL_MS = 40000;
     private static final long REVISAR_MS = 20000;
+    // Sin señal, cada cuánto se vuelve a pedir el GPS desde cero. No más
+    // seguido: reiniciarlo le tira lo que lleva buscado, y con señal débil
+    // (bajo techo, entre edificios) nunca alcanzaría a encontrarla.
+    private static final long REINTENTAR_MS = 180000;
     private static final long SUBIR_MS = 60000;
     private static final long EN_VIVO_MS = 60000;
 
@@ -67,6 +71,7 @@ public class RastreoServicio extends Service implements LocationListener {
     private volatile long ultimaLectura; // reloj desde que prendió el teléfono
     private volatile float ultimaPrecision = -1;
     private boolean avisadoSinSenal;
+    private long ultimaPeticion;
     private long ultimaSubida;
     private long ultimaEnVivo;
     private String textoNota = "";
@@ -145,6 +150,7 @@ public class RastreoServicio extends Service implements LocationListener {
     }
 
     private void escuchar() {
+        ultimaPeticion = SystemClock.elapsedRealtime();
         try {
             gps.removeUpdates(this);
             // Distancia 0 a propósito: así una lectura por segundo confirma que
@@ -221,7 +227,7 @@ public class RastreoServicio extends Service implements LocationListener {
                         ? "⚠️ Sin señal GPS. Buscando…"
                         : "⚠️ Prende la ubicación del teléfono"
                 );
-                escuchar(); // se vuelve a pedir desde cero
+                if (ahora - ultimaPeticion > REINTENTAR_MS) escuchar();
             }
             if (ahora - ultimaSubida > SUBIR_MS) {
                 ultimaSubida = ahora;
