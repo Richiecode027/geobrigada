@@ -1,14 +1,8 @@
 {
   "appId": "com.geobrigada.app",
   "appName": "GeoBrigada",
-  "webDir": "dist",
+  "webDir": "dist-app",
   "android": {
-    "allowMixedContent": false,
-    "useLegacyBridge": true
-  },
-  "plugins": {
-    "CapacitorHttp": {
-      "enabled": true
-    }
+    "allowMixedContent": false
   }
 }

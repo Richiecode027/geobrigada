@@ -1,0 +1,114 @@
+/* Solo para la app de Android. Se suma a src/styles.css, que es el de la web. */
+
+body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+
+.app-movil {
+  padding-top: env(safe-area-inset-top);
+  background: var(--azul);
+}
+.seccion {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--fondo);
+}
+.seccion[hidden] { display: none; }
+.app-movil .encabezado { flex-wrap: nowrap; min-height: 48px; }
+.app-movil .encabezado h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.app-movil .encabezado-derecha { flex-shrink: 0; }
+
+/* --- barra de abajo --- */
+.barra {
+  display: flex;
+  background: #fff;
+  border-top: 1px solid var(--borde);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.barra button {
+  flex: 1;
+  min-height: 56px;
+  border: 0;
+  background: none;
+  color: #5b6673;
+  font-size: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.barra .icono { font-size: 1.25rem; line-height: 1.2; filter: grayscale(1); opacity: 0.65; }
+.barra .activa { color: var(--azul); font-weight: 700; box-shadow: inset 0 3px 0 var(--azul); }
+.barra .activa .icono { filter: none; opacity: 1; }
+
+/* --- páginas sin mapa --- */
+.pagina { flex: 1; overflow-y: auto; padding: 16px; background: #fff; }
+.pagina h2 { margin: 0 0 8px; font-size: 1.15rem; color: var(--azul); }
+.boton.grande { width: 100%; min-height: 48px; margin: 10px 0; font-size: 1rem; }
+
+.menu-mas button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--borde);
+  background: none;
+  text-align: left;
+  font-size: 1rem;
+  color: inherit;
+}
+.menu-mas .icono { font-size: 1.5rem; }
+.menu-mas strong, .paso-texto strong, .grabando-texto strong { display: block; }
+.menu-mas strong + span { font-size: 0.85rem; color: #5b6673; }
+
+/* --- grabando --- */
+.grabando {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  border-radius: 10px;
+  background: #eaf6ec;
+  border: 1px solid #b9dfc0;
+}
+.grabando.sin-senal { background: #fff8e6; border-color: #f0d490; }
+.grabando-texto { flex: 1; font-size: 0.85rem; color: #39424d; }
+.grabando-texto strong { font-size: 0.95rem; color: #1a1a2e; }
+.punto-rojo { width: 12px; height: 12px; border-radius: 50%; background: #d62839; flex-shrink: 0; }
+.sin-senal .punto-rojo { background: #e0a514; }
+@media (prefers-reduced-motion: no-preference) {
+  .punto-rojo { animation: latir 1.6s ease-in-out infinite; }
+  @keyframes latir { 50% { opacity: 0.35; } }
+}
+.fila.avance { flex-wrap: nowrap; }
+.avance .progreso-barra { flex: 1; margin: 0; }
+.km-total { font-size: 0.85rem; color: #555; white-space: nowrap; }
+details { margin: 8px 0; font-size: 0.9rem; }
+summary { padding: 6px 0; color: var(--azul-claro); }
+
+/* --- preparar teléfono --- */
+.pasos, .bitacora { list-style: none; margin: 0; padding: 0; }
+.paso { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--borde); }
+.paso-marca {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  color: #fff;
+  background: #c77700;
+}
+.paso.listo .paso-marca { background: var(--ok); }
+.paso-texto { flex: 1; font-size: 0.85rem; color: #5b6673; }
+.paso-texto strong { font-size: 0.98rem; color: #1a1a2e; }
+.bitacora li { padding: 6px 0; border-bottom: 1px solid #eef2f6; font-size: 0.85rem; }
+.bitacora time { color: #5b6673; margin-right: 8px; }
+
+.visor-foto { position: fixed; inset: 0; z-index: 9999; background: rgba(0,0,0,0.92); display: grid; place-items: center; }
+.visor-foto img { max-width: 100%; max-height: 100%; }

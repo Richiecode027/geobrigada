@@ -379,20 +379,46 @@ para brigadistas, registro de material repartido.
   que se cruza con cualquier estado en vez de vivir en el mismo Set.
 - Es PWA: public/manifest.webmanifest + public/sw.js (service worker: app y
   azulejos del mapa sin internet). Íconos: `node scripts/gen-iconos.mjs`.
-- Versión APK Android (Capacitor, plan en docs/version-movil-apk.md): la MISMA
-  app React envuelta en cáscara nativa, carpeta `android/` +
-  capacitor.config.json. Compilar: `npm run apk` (hace vite build + cap sync +
-  gradle); sale en android/app/build/outputs/apk/debug/app-debug.apk. Gradle
-  usa el Java de Android Studio (configurado en ~/.gradle/gradle.properties;
-  el Java del PATH es 1.8 y no sirve) y el SDK de
-  %LOCALAPPDATA%/Android/Sdk (android/local.properties, no se commitea).
-  Íconos/splash del APK: `node scripts/gen-iconos-android.mjs`. GPS: fuente
-  única en src/lib/gps.js — navegador usa watchPosition, APK usa
-  @capacitor-community/background-geolocation (sigue con pantalla apagada,
-  notificación persistente; useLegacyBridge y CapacitorHttp activados en
-  capacitor.config.json para que ni el GPS ni las subidas a Supabase se
-  congelen a los 5 min en segundo plano). Pendiente: OTA de la capa web con
-  @capgo/capacitor-updater (zip en Netlify) — ver conversación 15 jul 2026.
+- APP DE ANDROID (rediseñada dic 2026): ya NO es la web envuelta tal cual.
+  Motivo: se perdían tramos con la pantalla apagada, porque la pantalla web
+  era quien grababa. Ahora hay dos productos en este repo que comparten las
+  vistas de src/:
+    · WEB: `npm run build` → dist/ → Netlify. Entra por src/main.jsx.
+    · APP: `npm run apk` (build:app con vite.app.config.js → dist-app/ → cap
+      sync → gradle); sale en android/app/build/outputs/apk/debug/. Entra por
+      app/main.jsx. Todo lo propio de la app vive en app/ y android/.
+  Para no tocar la web al trabajar en la app: no editar src/ y comprobar que
+  `npm run build` da archivos idénticos antes y después (sha256 de dist/).
+  OJO: quitar o actualizar dependencias de package.json también cambia la web
+  (@capacitor/local-notifications la importa src/lib/gps.js aunque la app ya
+  no la use).
+  MOTOR DE RASTREO (android/.../rastreo/, Java): RastreoServicio es un
+  servicio en primer plano con su hilo y wakelock que guarda cada punto en
+  SQLite DENTRO del teléfono (RastreoDB) antes que nada; no necesita pantalla,
+  internet ni la app abierta. Vigia (alarma cada 5 min + arranque del
+  teléfono) lo revive si algo lo mata. Nube respalda en lotes a
+  `rastro_nativo` con ruta "app:<clave>:<fecha>" (el prefijo evita que la web,
+  que busca la clave sola, los confunda con los suyos) y mantiene "En vivo"
+  con la pantalla apagada. La pantalla (app/views/Recorrido.jsx) solo LEE: pide
+  los puntos que le faltan por id (sincronizar) al llegar uno nuevo, al prender
+  la pantalla o al abrir. Nunca guarda ella. Un recorrido se cierra hasta que
+  el reporte ya quedó guardado.
+  Revivir solo requiere "Permitir todo el tiempo": sin él Android lo bloquea y
+  sale el aviso "Tu recorrido se detuvo". Los permisos y la bitácora del GPS
+  (qué pasó y a qué hora si falta un tramo) están en Más › Preparar teléfono.
+  app/lib/gps.js sustituye a src/lib/gps.js (alias en vite.app.config.js) y es
+  solo "dónde estoy": no graba ni puede cortar un recorrido.
+  app/lib/puente.js le presta a las vistas lo que un WebView no sabe hacer:
+  compartir y descargar archivos (GPX, Excel, respaldos), abrir fotos y llamar
+  a las funciones de Netlify. CapacitorHttp NO debe activarse global: convierte
+  los Blob en "{}" y rompe la subida de fotos.
+  Recorrido.jsx y app/lib/guia.js salieron de src/views/Brigadista.jsx: un
+  arreglo de cálculo en uno probablemente toca en el otro.
+  Gradle usa el Java de Android Studio (~/.gradle/gradle.properties; el del
+  PATH es 1.8) y el SDK de %LOCALAPPDATA%/Android/Sdk. Íconos/splash:
+  `node scripts/gen-iconos-android.mjs`. El ícono dice "GeoBrigada App" a
+  propósito: el acceso directo que crea Chrome con la web se ve igual, y en nov
+  2026 se hizo la prueba de campo con ese creyendo que era el APK.
 - Probar: `npm run dev` y preview en puerto 5180 (.claude/launch.json). GPS
   requiere HTTPS (`npm run dev:movil` para probar desde teléfono en LAN).
   Algoritmo: `node scripts/test-rutas.mjs` y

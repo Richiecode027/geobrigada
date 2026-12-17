@@ -8,14 +8,14 @@
     "dev:movil": "vite --mode movil",
     "build": "vite build",
     "preview": "vite preview",
-    "apk": "vite build && cap sync android && cd android && .\\gradlew.bat assembleDebug"
+    "build:app": "vite build --config vite.app.config.js",
+    "apk": "npm run build:app && cap sync android && cd android && .\\gradlew.bat assembleDebug"
   },
   "dependencies": {
     "@capacitor/android": "^8.4.2",
     "@capacitor/app": "^8.1.1",
     "@capacitor/core": "^8.4.2",
     "@capacitor/local-notifications": "^8.2.1",
-    "@capgo/background-geolocation": "^8.3.1",
     "fflate": "^0.8.3",
     "leaflet": "^1.9.4",
     "leaflet-rotate": "^0.2.8",
