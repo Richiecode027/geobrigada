@@ -1,4 +1,4 @@
-// Lo que necesitan Resultados y Tablero: votación 2024, catálogo de colonias y
+// Lo que necesitan Resultados y Tablero: votaciones pasadas, catálogo de colonias y
 // todos los reportes de las brigadas. Se carga una vez al abrir la vista.
 import { useEffect, useState } from 'react';
 import { cargarResultados } from '../lib/resultados.js';

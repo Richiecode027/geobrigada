@@ -33,7 +33,7 @@ const MAS = [
   { id: 'cobertura', icono: '🎨', titulo: 'Cobertura', texto: 'Colonias y cuadras ya cubiertas' },
   { id: 'historial', icono: '📋', titulo: 'Historial', texto: 'Reportes de todos los equipos' },
   { id: 'brigadas', icono: '👥', titulo: 'Brigadas', texto: 'Repartir colonias entre brigadas' },
-  { id: 'resultados', icono: '🗳️', titulo: 'Resultados', texto: 'Cómo se votó en 2024 y a dónde conviene ir' },
+  { id: 'resultados', icono: '🗳️', titulo: 'Resultados', texto: 'Cómo se ha votado desde 2015 y a dónde conviene ir' },
   { id: 'tablero', icono: '📊', titulo: 'Tablero', texto: 'Avance contra la meta y reporte semanal' },
   { id: 'preparar', icono: '🔧', titulo: 'Preparar teléfono', texto: 'Permisos para grabar con la pantalla apagada' }
 ];

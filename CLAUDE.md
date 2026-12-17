@@ -93,19 +93,31 @@ para brigadistas, registro de material repartido.
   Chapultepec Sur, Infonavit La Colina y Lázaro Cárdenas están a 5.6 km —
   en el catálogo INEGI son colonias distintas).
 - RESULTADOS ELECTORALES (dic 2026): `node scripts/build-resultados.mjs` arma
-  public/resultados_morelia.json con el cómputo oficial 2024 del IEM
-  (ayuntamiento y diputaciones locales, base_siee en datos-fuente/iem/) y
-  aborta si las sumas no cuadran con los totales oficiales. Trae también
-  `cruce` (colonia → secciones, por población de cada manzana) y `hijas`:
-  7 secciones de 2024 que el INE partió en 46 nuevas. OJO: esa equivalencia
-  se DEDUJO (distrito, vecindad y población), no sale de una tabla oficial.
-  El dato por sección es oficial; el de COLONIA es una estimación (`~` en
-  pantalla). Vista src/views/Resultados.jsx (lib/resultados.js), con
-  "A dónde ir" = lib/prioridad.js: personas por convencer (pesa más donde
-  quedó cerrado, nada con 25+ puntos de diferencia) + afines que no votaron,
-  menos lo ya caminado. Los colores de "ganamos o perdimos" son verde
-  azulado/naranja a propósito: azul/rojo se leería como partidos. La fuerza
-  propia se elige en pantalla (localStorage `geobrigada_mi_fuerza`).
+  public/resultados_morelia.json con los cómputos oficiales de 2015, 2018,
+  2021 (INE, datos-fuente/ine/elecciones/<año>/) y 2024 (IEM,
+  datos-fuente/iem/): 10 elecciones entre ayuntamiento, diputaciones locales y
+  gubernatura (2015 y 2021). Aborta si una casilla no suma, si el total no es
+  el oficial, o si las coaliciones no cuadran con los archivos "por
+  candidatura" del INE (2018 y 2021). Las casillas anuladas no cuentan; por
+  eso la sección 1017 no tiene dato en gubernatura 2021. Las COALICIONES
+  cambian en cada elección y en diputaciones hasta por distrito (tabla
+  ELECCIONES del script, campo `salvo`); `p` son los partidos de cada fuerza y
+  miLugar() en lib/resultados.js encuentra al nuestro aunque fuera de aliado.
+  Trae también `cruce` (colonia → secciones, por población de cada manzana) y
+  `hijas[corte]`: de qué sección vieja salió cada una de hoy (3 se partieron
+  después de 2018, 4 después de 2021 y 7 después de 2024). OJO: esa
+  equivalencia se DEDUJO (distrito, vecindad, población y lista nominal), no
+  sale de una tabla oficial. El dato por sección es oficial; el de COLONIA es
+  una estimación (`~` en pantalla). Vista src/views/Resultados.jsx: pinta
+  ganamos/perdimos, subimos/bajamos (contra la anterior del mismo cargo),
+  cuántas veces ganamos, quién ganó y participación; cada zona enseña su
+  historia (HistorialVotos.jsx). "A dónde ir" = lib/prioridad.js: personas por
+  convencer (pesa más donde quedó cerrado, nada con 25+ puntos de diferencia)
+  + afines que no votaron, menos lo ya caminado; de fábrica usa solo la
+  elección elegida y puede promediar las anteriores. Los colores de "ganamos o
+  perdimos" son verde azulado/naranja a propósito: azul/rojo se leería como
+  partidos. La fuerza propia se elige en pantalla (localStorage
+  `geobrigada_mi_fuerza`).
 - CAMPAÑA (dic 2026): pestaña con seis secciones (src/views/campana/):
   Simpatizantes y compromisos, Día de la elección, Avisos, Incidentes,
   Personal y Material. TODO SIN CONTRASEÑA por decisión del usuario: la app

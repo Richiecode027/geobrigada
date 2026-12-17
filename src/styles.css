@@ -711,3 +711,14 @@ table.reportes th { color: var(--azul); }
 path.leaflet-interactive:focus {
   outline: none;
 }
+
+/* Resultados de varias elecciones */
+.historial-votos { margin: 10px 0 0; }
+.historial-votos table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 4px; }
+.historial-votos th, .historial-votos td { text-align: left; padding: 5px 6px 5px 0; border-top: 1px solid #eceff3; font-weight: 400; vertical-align: top; }
+.historial-votos thead th { border-top: 0; color: #57606a; font-size: 12px; }
+.historial-votos .num { text-align: right; white-space: nowrap; }
+.historial-votos tr.activa { background: #f1f5fa; }
+.historial-votos tr.activa .enlace { font-weight: 700; }
+.enlace { background: none; border: 0; padding: 4px 6px 4px 2px; margin: -4px 0; font: inherit; color: #1b64be; text-decoration: underline; cursor: pointer; }
+.punto-fuerza { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }

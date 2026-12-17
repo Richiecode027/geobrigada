@@ -1,9 +1,10 @@
-// Resultados electorales oficiales 2024 por sección y, estimados, por colonia
+// Resultados electorales oficiales de 2015 a 2024 por sección y, estimados, por colonia
 // (public/resultados_morelia.json, scripts/build-resultados.mjs).
 //
 // Un "resultado" aquí es siempre { votos: [por fuerza], otros, lista, total }.
 // En una sección son los votos oficiales; en una colonia son una ESTIMACIÓN:
 // se reparte cada sección según la parte de su gente que vive en la colonia.
+// Puede faltar (null): en 2021 el tribunal anuló la única casilla de una sección.
 
 import { cargarSecciones, coloniaPorClave } from './colonias.js';
 
@@ -28,10 +29,10 @@ const armar = (votos, otros, lista) => ({
   total: votos.reduce((a, b) => a + b, 0) + otros
 });
 
-// Resultado de una sección del mapa actual. Si no existía en 2024 (salió de
-// dividir otra), trae el de la vieja completa y `vieja` dice cuál era.
+// Resultado de una sección del mapa actual. Si no existía en esa elección
+// (salió de dividir otra), trae el de la vieja completa y `vieja` dice cuál era.
 export function resultadoSeccion(d, eleccion, s) {
-  const hija = d.hijas[s];
+  const hija = d.hijas[eleccion.corte][s];
   const fila = eleccion.secciones[hija ? hija[0] : s];
   if (!fila) return null;
   const n = eleccion.fuerzas.length;
@@ -107,6 +108,48 @@ export function balance(r, mia) {
   };
 }
 
+// --- comparar entre elecciones ----------------------------------------------
+// Los partidos cambian de aliados: en la gubernatura de 2021 el PRI iba dentro
+// de PAN-PRI-PRD. `id` es el partido principal de la campaña; primero se busca
+// la fuerza que encabezaba y, si no, aquella en la que iba como aliado.
+// Devuelve su lugar en la lista, o -1 si no compitió.
+export function miLugar(eleccion, id) {
+  if (!eleccion || !id) return -1;
+  const propia = eleccion.fuerzas.findIndex((f) => f.id === id);
+  return propia >= 0 ? propia : eleccion.fuerzas.findIndex((f) => f.p.includes(id));
+}
+
+// Elecciones del mismo cargo, de la más nueva a la más vieja.
+export const delMismoCargo = (d, eleccion) =>
+  d.elecciones.filter((e) => e.cargo === eleccion.cargo).sort((a, b) => b.anio - a.anio);
+
+// La anterior del mismo cargo, o null.
+export const laAnterior = (d, eleccion) => delMismoCargo(d, eleccion).find((e) => e.anio < eleccion.anio) || null;
+
+// Puntos que subió o bajó una fuerza en una sección desde la elección anterior.
+export function cambioSeccion(d, eleccion, anterior, s, id) {
+  const ahora = resultadoSeccion(d, eleccion, s);
+  const antes = anterior && resultadoSeccion(d, anterior, s);
+  const i = miLugar(eleccion, id);
+  const j = miLugar(anterior, id);
+  if (!ahora || !antes || i < 0 || j < 0) return null;
+  return pct(ahora.votos[i], ahora.total) - pct(antes.votos[j], antes.total);
+}
+
+// En cuántas de todas las elecciones guardadas ganó esa fuerza en la sección.
+export function vecesQueGano(d, s, id) {
+  let gano = 0;
+  let de = 0;
+  for (const e of d.elecciones) {
+    const i = miLugar(e, id);
+    const r = i >= 0 && resultadoSeccion(d, e, s);
+    if (!r) continue;
+    de++;
+    if (balance(r, i).margen > 0) gano++;
+  }
+  return { gano, de };
+}
+
 // Colores que ya se usan en la calle para cada fuerza (identifican, no califican).
 export const COLOR_FUERZA = {
   pan: '#257de0',
@@ -116,7 +159,16 @@ export const COLOR_FUERZA = {
   tmx: '#a51a80',
   pes: '#72318a',
   mm: '#e30f70',
-  mich1: '#57606a'
+  mich1: '#57606a',
+  ind: '#3f4754',
+  prd: '#d9a400',
+  pvem: '#6aa22b',
+  pt: '#d1382c',
+  es: '#72318a',
+  na: '#1c9aa8',
+  ph: '#b5487f',
+  rsp: '#8a5a44',
+  fxm: '#d9638f'
 };
 
 // Escala "¿ganamos o perdimos?": verde azulado = a favor, naranja = en contra,
@@ -132,6 +184,26 @@ export const ESCALA_MARGEN = [
   { desde: -Infinity, color: '#a84e0b', texto: 'Perdió por 20 o más' }
 ];
 export const colorMargen = (m) => ESCALA_MARGEN.find((e) => m >= e.desde).color;
+
+// "¿Subió o bajó?": mismos colores que arriba, a favor y en contra.
+export const ESCALA_CAMBIO = [
+  { desde: 15, color: '#007567', texto: 'Subió 15 puntos o más' },
+  { desde: 5, color: '#3d9a92', texto: 'Subió de 5 a 15' },
+  { desde: -5, color: '#e3e3e0', texto: 'Casi igual (menos de 5)' },
+  { desde: -15, color: '#e58a3c', texto: 'Bajó de 5 a 15' },
+  { desde: -Infinity, color: '#a84e0b', texto: 'Bajó 15 o más' }
+];
+export const colorCambio = (c) => ESCALA_CAMBIO.find((e) => c >= e.desde).color;
+
+// Parte de las elecciones que ganó (0 a 1).
+export const ESCALA_VECES = [
+  { desde: 0.8, color: '#0f4a96', texto: 'Siempre o casi siempre (8 de cada 10 o más)' },
+  { desde: 0.5, color: '#2370cd', texto: 'La mitad o más' },
+  { desde: 0.25, color: '#519ced', texto: 'De vez en cuando' },
+  { desde: 0.001, color: '#9dc8f7', texto: 'Casi nunca' },
+  { desde: -Infinity, color: '#e3e3e0', texto: 'Nunca' }
+];
+export const colorVeces = (v) => ESCALA_VECES.find((e) => v >= e.desde).color;
 
 export const ESCALA_PARTICIPACION = [
   { desde: 65, color: '#0f4a96', texto: '65 % o más' },

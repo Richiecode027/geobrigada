@@ -1,4 +1,4 @@
-// ¿A qué colonias conviene ir primero? Cruza el resultado de 2024, la gente
+// ¿A qué colonias conviene ir primero? Cruza el resultado elegido, la gente
 // que vive ahí y lo que ya se caminó. Determinista y explicable: no predice
 // la elección, ordena el trabajo.
 //
@@ -8,12 +8,17 @@
 //               a favor o en contra).
 //   MOVER     = los que NO votaron × el porcentaje que sacó nuestra fuerza ahí
 //               (donde gente afín se quedó en su casa).
+// Con `pasadas` (elecciones anteriores del mismo cargo), "qué tan cerrada" es el
+// promedio de todas, y cuentan más las recientes: así pesan más las colonias que
+// quedan cerradas una y otra vez que las que lo fueron por casualidad.
 // A lo que salga se le descuenta lo ya cubierto por las brigadas.
 
 import { resultadoColonia, balance, participacion } from './resultados.js';
 
 const MARGEN_PERDIDO = 25; // puntos a partir de los que ya no cuenta como cerrada
 const VIVIENDAS_MINIMAS = 100; // para "rendimiento": en una zona de 5 casas el promedio engaña
+
+const queTanCerrada = (margen) => Math.max(0, 1 - Math.abs(margen) / MARGEN_PERDIDO);
 
 export const OBJETIVOS = [
   { id: 'ambos', nombre: 'Convencer y sacar a votar' },
@@ -37,7 +42,7 @@ export function distritoDeColonia(d, k) {
 }
 
 // avance: Map clave → fracción 0..1 ya cubierta (src/lib/avance.js).
-export function priorizar(d, eleccion, colonias, { mia, objetivo = 'ambos', orden = 'total', distrito = '', avance = new Map() }) {
+export function priorizar(d, eleccion, colonias, { mia, objetivo = 'ambos', orden = 'total', distrito = '', avance = new Map(), pasadas = [] }) {
   const lista = [];
   for (const c of colonias) {
     const r = resultadoColonia(d, eleccion, c);
@@ -45,7 +50,20 @@ export function priorizar(d, eleccion, colonias, { mia, objetivo = 'ambos', orde
     const dl = distritoDeColonia(d, c.k);
     if (distrito && dl !== Number(distrito)) continue;
     const b = balance(r, mia);
-    const cerrada = Math.max(0, 1 - Math.abs(b.margen) / MARGEN_PERDIDO);
+    let cerrada = queTanCerrada(b.margen);
+    if (pasadas.length) {
+      let peso = pasadas.length + 1;
+      let suma = cerrada * peso;
+      let pesos = peso;
+      for (const { eleccion: e, mia: i } of pasadas) {
+        peso--;
+        const antes = resultadoColonia(d, e, c);
+        if (!antes) continue;
+        suma += queTanCerrada(balance(antes, i).margen) * peso;
+        pesos += peso;
+      }
+      cerrada = suma / pesos;
+    }
     const validos = r.votos.reduce((x, y) => x + y, 0);
     const convencer = (validos - r.votos[mia]) * cerrada;
     const mover = Math.max(0, r.lista - r.total) * (b.mio / 100);
