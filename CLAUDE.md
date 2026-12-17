@@ -106,6 +106,31 @@ para brigadistas, registro de material repartido.
   menos lo ya caminado. Los colores de "ganamos o perdimos" son verde
   azulado/naranja a propósito: azul/rojo se leería como partidos. La fuerza
   propia se elige en pantalla (localStorage `geobrigada_mi_fuerza`).
+- CAMPAÑA (dic 2026): pestaña con seis secciones (src/views/campana/):
+  Simpatizantes y compromisos, Día de la elección, Avisos, Incidentes,
+  Personal y Material. TODO SIN CONTRASEÑA por decisión del usuario: la app
+  aún no está en uso; usuarios y roles los pide él si la campaña da luz verde.
+  Una sola tabla, `registros` (id, tipo, datos jsonb), para todo: agregar un
+  campo o un tipo NO pide más SQL. Un trigger JUNTA los campos nuevos con los
+  que ya había, así dos teléfonos pueden corregir la misma fila sin borrarse
+  lo del otro; por eso se manda solo lo que cambió. La hora `actualizado` la
+  pone la base. Nada se borra: `datos.borrado = true`. Hay rastro en
+  historial_cambios y entra al respaldo.
+  src/lib/registros.js es el único que habla con esa tabla: guarda primero en
+  el aparato (IndexedDB `geobrigada_campana`), pone en cola y sube solo; las
+  vistas usan useRegistros(tipo) y guardar(tipo, cambios, id). Si la tabla no
+  existe o no hay señal, todo se queda en el aparato y se avisa. Las fotos van
+  al bucket de siempre (bardas-fotos-nuevas, "acta_…" e "incidente_…").
+  Casillas: public/casillas_morelia.json, las de 2024, con
+  `node scripts/build-casillas.mjs`; las 46 secciones nuevas traen solo la
+  Básica. Cuando el INE publique las de 2027 hay que rehacerlo; mientras, se
+  agregan o quitan desde la pantalla. Fecha, elecciones y partidos se cambian
+  en Conteo › Cambiar elecciones y partidos.
+  Avisos: los enseña AvisoNuevo.jsx con la app abierta (pregunta cada 2 min)
+  y, en la app con un recorrido grabando y la pantalla apagada, el motor
+  (Nube.avisos en Java) con notificación. La regla de a quién le toca está en
+  DOS lados: avisosParaMi (src/lib/campana.js) y esParaMi (Nube.java). Sin
+  recorrido y con la app cerrada no llegan (haría falta Firebase).
 - TABLERO (dic 2026): src/views/Tablero.jsx. Viviendas cubiertas = "v" de la
   colonia × parte reportada de su ruta (lib/avance.js: con 3 equipos, cada uno
   vale un tercio; si un equipo salió dos veces cuenta su mejor vuelta). Las
@@ -447,7 +472,8 @@ para brigadistas, registro de material repartido.
   la app. Lo que NO viaja así es lo de android/ (motor, permisos, plugins):
   eso pide repartir otro APK; si las pantallas pasan a necesitar algo nuevo de
   ahí, subir NATIVO en build-app.mjs y en Actualizador.java a la vez.
-  Una sección NUEVA de la web hay que agregarla también en app/AppMovil.jsx.
+  Una sección NUEVA de la web hay que agregarla también en app/AppMovil.jsx
+  (las de Campaña no: salen solas de SECCIONES en src/views/campana/index.jsx).
   La app tiene su propio app/sw.js (solo mapas): con el de la web se
   quedaban pegados los catálogos viejos.
   Gradle usa el Java de Android Studio (~/.gradle/gradle.properties; el del
