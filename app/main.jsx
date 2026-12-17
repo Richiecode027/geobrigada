@@ -7,6 +7,7 @@ import '../src/styles.css';
 import './app.css';
 import './lib/puente.js'; // antes que las vistas: les presta compartir, descargar, etc.
 import { abrirLink } from './lib/abrirLink.js';
+import { buscarActualizacion, confirmar } from './lib/actualizar.js';
 import { subirPendientes } from '../src/lib/nube.js';
 import AppMovil from './AppMovil.jsx';
 
@@ -21,6 +22,12 @@ async function arrancar() {
     /* sin esto la app abre igual, solo que sin el atajo del link */
   }
   createRoot(document.getElementById('root')).render(<AppMovil />);
+  // Si la pantalla principal sí se dibujó, esta versión sirve.
+  setTimeout(() => {
+    if (!document.querySelector('.barra')) return;
+    confirmar();
+    buscarActualizacion();
+  }, 3000);
 }
 arrancar();
 
@@ -30,7 +37,9 @@ const reintentar = () => subirPendientes().catch(() => {});
 reintentar();
 window.addEventListener('online', reintentar);
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) reintentar();
+  if (document.hidden) return;
+  reintentar();
+  buscarActualizacion();
 });
 
 // Guarda los mapas ya vistos para que se sigan viendo sin señal.

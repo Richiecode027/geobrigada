@@ -64,6 +64,10 @@ body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
 .menu-mas strong, .paso-texto strong, .grabando-texto strong { display: block; }
 .menu-mas strong + span { font-size: 0.85rem; color: #5b6673; }
 
+/* El botón de actualizar es un <span>: .menu-mas le da forma de renglón a los <button>. */
+.version { padding: 14px 4px; }
+.version .boton { display: grid; place-items: center; margin-bottom: 0; }
+
 /* --- grabando --- */
 .grabando {
   display: flex;

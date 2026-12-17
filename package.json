@@ -6,9 +6,9 @@
   "scripts": {
     "dev": "vite",
     "dev:movil": "vite --mode movil",
-    "build": "vite build",
+    "build": "vite build && node scripts/build-app.mjs --publicar",
     "preview": "vite preview",
-    "build:app": "vite build --config vite.app.config.js",
+    "build:app": "node scripts/build-app.mjs",
     "apk": "npm run build:app && cap sync android && cd android && .\\gradlew.bat assembleDebug"
   },
   "dependencies": {

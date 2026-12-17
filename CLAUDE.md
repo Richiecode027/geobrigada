@@ -437,6 +437,19 @@ para brigadistas, registro de material repartido.
   los Blob en "{}" y rompe la subida de fotos.
   Recorrido.jsx y app/lib/guia.js salieron de src/views/Brigadista.jsx: un
   arreglo de cálculo en uno probablemente toca en el otro.
+  ACTUALIZACIONES SIN REINSTALAR (dic 2026): `npm run build` (lo que corre
+  Netlify) además compila la app y deja su paquete en dist/app/
+  (scripts/build-app.mjs --publicar; si eso falla, la web se publica igual).
+  El teléfono lo baja al abrir con internet y lo estrena la SIGUIENTE vez que
+  se abre, o con "Actualizar ahora" en Más (app/lib/actualizar.js +
+  Actualizador.java). Si la versión nueva no arranca en 30 s regresa sola a la
+  última buena. O sea: con `git push` se actualizan la web Y las pantallas de
+  la app. Lo que NO viaja así es lo de android/ (motor, permisos, plugins):
+  eso pide repartir otro APK; si las pantallas pasan a necesitar algo nuevo de
+  ahí, subir NATIVO en build-app.mjs y en Actualizador.java a la vez.
+  Una sección NUEVA de la web hay que agregarla también en app/AppMovil.jsx.
+  La app tiene su propio app/sw.js (solo mapas): con el de la web se
+  quedaban pegados los catálogos viejos.
   Gradle usa el Java de Android Studio (~/.gradle/gradle.properties; el del
   PATH es 1.8) y el SDK de %LOCALAPPDATA%/Android/Sdk. Íconos/splash:
   `node scripts/gen-iconos-android.mjs`. El ícono dice "GeoBrigada App" a

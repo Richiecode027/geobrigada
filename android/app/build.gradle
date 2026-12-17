@@ -7,7 +7,10 @@ android {
         applicationId "com.geobrigada.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 20
+        // Minutos desde 1970: cada APK queda más nuevo que el anterior sin
+        // acordarse de subirlo. De eso depende que un APK nuevo estrene sus
+        // propias pantallas y no las que ya había bajado (Actualizador.java).
+        versionCode((System.currentTimeMillis() / 60000L) as Integer)
         versionName "2.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
@@ -15,6 +18,9 @@ android {
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
+    }
+    buildFeatures {
+        buildConfig true
     }
     buildTypes {
         release {

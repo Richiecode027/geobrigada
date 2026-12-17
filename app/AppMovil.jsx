@@ -17,6 +17,7 @@ import Tablero from '../src/views/Tablero.jsx';
 import Recorrido from './views/Recorrido.jsx';
 import Preparar from './views/Preparar.jsx';
 import { abrirLink } from './lib/abrirLink.js';
+import { aplicar, hayLista, versionActual } from './lib/actualizar.js';
 
 const BARRA = [
   { id: 'ruta', icono: '🚶', titulo: 'Mi ruta' },
@@ -62,6 +63,36 @@ function SinRuta({ alPreparar }) {
       <button className="boton suave grande" onClick={alPreparar}>
         🔧 Preparar mi teléfono
       </button>
+    </div>
+  );
+}
+
+// Al pie de "Más": qué versión trae el teléfono y si ya hay otra lista.
+function Version() {
+  const [fecha, setFecha] = useState(null);
+  const [lista, setLista] = useState(false);
+  useEffect(() => {
+    const revisar = () => hayLista().then(setLista);
+    versionActual().then((v) => setFecha(new Date(v.fecha * 1000)));
+    revisar();
+    window.addEventListener('geobrigada:version-lista', revisar);
+    return () => window.removeEventListener('geobrigada:version-lista', revisar);
+  }, []);
+  return (
+    <div className="version">
+      {lista && (
+        <div className="aviso">
+          Ya se descargó una versión nueva. Se pone sola la próxima vez que abras la app.
+          <span className="boton exito grande" role="button" tabIndex={0} onClick={aplicar}>
+            Actualizar ahora
+          </span>
+        </div>
+      )}
+      {fecha && (
+        <p className="nota">
+          Versión del {fecha.toLocaleString('es-MX', { day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' })}
+        </p>
+      )}
     </div>
   );
 }
@@ -138,6 +169,7 @@ export default function AppMovil() {
                   </span>
                 </button>
               ))}
+              <Version />
             </div>
           )}
         </div>
