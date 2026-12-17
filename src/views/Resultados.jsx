@@ -13,6 +13,9 @@ import useCapaDistritos from '../components/useCapaDistritos.js';
 import { useDatosCampana } from '../components/useDatosCampana.js';
 import AsaPanel from '../components/AsaPanel.jsx';
 import FichaResultado from '../components/FichaResultado.jsx';
+import BarraVisitas from '../components/BarraVisitas.jsx';
+import { contar, juntar, vacia } from '../lib/visitas.js';
+import { useRegistros } from '../lib/registros.js';
 import HistorialVotos from '../components/HistorialVotos.jsx';
 import { buscarColonias, cargarSecciones, cargarCatalogo, coloniaPorClave } from '../lib/colonias.js';
 import {
@@ -78,6 +81,24 @@ export default function Resultados({ onPlanear }) {
   const [cuantas, setCuantas] = useState(10);
   const [conPasadas, setConPasadas] = useState(false);
   const [aviso, setAviso] = useState('');
+
+  // Lo que contestó la gente casa por casa, por colonia y por sección.
+  const visitas = useRegistros('visita');
+  const porZona = useMemo(() => {
+    const m = new Map();
+    for (const [k, vs] of juntar(visitas, 'col')) m.set(k, contar(vs));
+    for (const [s, vs] of juntar(visitas, 'seccion')) m.set('S' + s, contar(vs));
+    return m;
+  }, [visitas]);
+  const lasVisitas = (k) => {
+    const t = porZona.get(k);
+    return t && !vacia(t) ? (
+      <span className="detalle visitas-zona">
+        🚪 En las visitas:
+        <BarraVisitas t={t} />
+      </span>
+    ) : null;
+  };
 
   const eleccion = d?.elecciones.find((e) => e.id === eleccionId);
   const mia = miLugar(eleccion, fuerza);
@@ -424,6 +445,7 @@ export default function Resultados({ onPlanear }) {
               (fichaElegida.r ? (
                 <FichaResultado titulo={elegida.c.n} nota={notaDe(elegida)} r={fichaElegida.r} eleccion={eleccion} mia={mia} estimado={!elegida.esSec}>
                   {historial(fichaElegida.filas)}
+                  {lasVisitas(elegida.k)}
                   <button className="boton suave mini" style={{ marginTop: 8 }} onClick={() => setElegida(null)}>Cerrar</button>
                 </FichaResultado>
               ) : fichaElegida.filas.some((f) => f.r) ? (
@@ -516,6 +538,7 @@ export default function Resultados({ onPlanear }) {
                         <span className="detalle">
                           Distrito {x.dl} · {n(x.c.v)} viviendas habitadas · {x.cubierto > 0 ? `cubierta al ${Math.round(100 * x.cubierto)} %` : 'sin visitar'}
                         </span>
+                        {lasVisitas(x.c.k)}
                       </span>
                     </button>
                     <button className="boton exito mini" onClick={() => planear(x)}>Planear ▸</button>
@@ -547,7 +570,8 @@ export default function Resultados({ onPlanear }) {
                     Sirve para encontrar las colonias que siempre están en disputa. Ojo: los aliados cambian de una elección a otra.
                   </p>
                   <p>
-                    Se descuenta lo que las brigadas ya caminaron. Son estimaciones con la votación de {eleccion.anio} para ordenar el
+                    Lo que contestan en las visitas se enseña junto a cada colonia, pero no cambia el orden: son pocas casas y
+                    moverían la lista por casualidad. Se descuenta lo que las brigadas ya caminaron. Son estimaciones con la votación de {eleccion.anio} para ordenar el
                     trabajo; no predicen la elección. “Donde rinde más cada casa” deja fuera colonias de menos de 100 viviendas.
                   </p>
                 </details>

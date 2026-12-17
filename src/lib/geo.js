@@ -133,3 +133,10 @@ export function ringsBounds(rings) {
   }
   return [[minLat, minLng], [maxLat, maxLng]];
 }
+
+// Metros de un punto a una línea (una calle), sin cerrarla como si fuera anillo.
+export function distanciaALinea(pt, linea) {
+  let min = Infinity;
+  for (let i = 1; i < linea.length; i++) min = Math.min(min, perpDist(pt, linea[i - 1], linea[i], pt[0]));
+  return min;
+}

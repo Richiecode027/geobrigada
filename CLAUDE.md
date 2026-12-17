@@ -118,8 +118,8 @@ para brigadistas, registro de material repartido.
   perdimos" son verde azulado/naranja a propósito: azul/rojo se leería como
   partidos. La fuerza propia se elige en pantalla (localStorage
   `geobrigada_mi_fuerza`).
-- CAMPAÑA (dic 2026): pestaña con seis secciones (src/views/campana/):
-  Simpatizantes y compromisos, Día de la elección, Avisos, Incidentes,
+- CAMPAÑA (dic 2026): pestaña con siete secciones (src/views/campana/):
+  Simpatizantes y compromisos, Visitas, Día de la elección, Avisos, Incidentes,
   Personal y Material. TODO SIN CONTRASEÑA por decisión del usuario: la app
   aún no está en uso; usuarios y roles los pide él si la campaña da luz verde.
   Una sola tabla, `registros` (id, tipo, datos jsonb), para todo: agregar un
@@ -143,6 +143,19 @@ para brigadistas, registro de material repartido.
   (Nube.avisos en Java) con notificación. La regla de a quién le toca está en
   DOS lados: avisosParaMi (src/lib/campana.js) y esParaMi (Nube.java). Sin
   recorrido y con la app cerrada no llegan (haría falta Firebase).
+- VISITAS CASA POR CASA (dic 2026): en el recorrido, "🚪 Anotar qué contestan"
+  (src/components/Visitas.jsx, la misma en la web y en la app): un toque por
+  casa, a favor / indeciso / en contra / no abrieron. Se guarda SOLO la cuenta
+  por CUADRA (registros tipo `visita`), nunca la casa ni su ubicación, para no
+  dejar anotada la opinión política de nadie. Una fila por aparato, día, ruta
+  y cuadra; las pantallas suman las de todos. Reglas en src/lib/visitas.js:
+  cuadraActual() no brinca de calle por el temblor del GPS y respeta la que se
+  escoja a mano; "por regresar" = `nadie` menos `atendidas` (las que se
+  alcanzaron con la casilla "Estoy regresando" puesta). Cada toque se guarda
+  con `luego: true`: sube al cambiar de cuadra, al apagar la pantalla, al
+  terminar o cada 2 min, no uno por casa (cada envío deja fila en
+  historial_cambios). Se ve en Campaña › Visitas y junto a cada zona en
+  Resultados; en "A dónde ir" se enseña pero NO cambia el orden, a propósito.
 - TABLERO (dic 2026): src/views/Tablero.jsx. Viviendas cubiertas = "v" de la
   colonia × parte reportada de su ruta (lib/avance.js: con 3 equipos, cada uno
   vale un tercio; si un equipo salió dos veces cuenta su mejor vuelta). Las

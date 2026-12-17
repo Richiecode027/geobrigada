@@ -151,7 +151,7 @@ export default function AppMovil() {
           volver a calcular la división cada vez que se cambia de pestaña. */}
       {params && (
         <div className="seccion" hidden={seccion !== 'ruta'}>
-          <Recorrido key={JSON.stringify(params)} params={params} visible={seccion === 'ruta'} alPreparar={preparar} alAnotar={(id) => ir(id, {})} />
+          <Recorrido key={JSON.stringify(params)} params={params} visible={seccion === 'ruta'} alPreparar={preparar} alAnotar={(id, conQue = {}) => ir(id, conQue)} />
         </div>
       )}
       {!(seccion === 'ruta' && params) && (

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import { useMap, marcadorInicio, marcadorEncuentro, marcadorFin } from '../components/useMap.js';
 import { ringsPorPartes } from '../lib/colonias.js';
@@ -26,6 +26,9 @@ import {
 import { compartirGPX } from '../lib/gpx.js';
 import { iniciarGPS, esApk } from '../lib/gps.js';
 import { useMiUbicacion } from '../components/useMiUbicacion.js';
+import Visitas from '../components/Visitas.jsx';
+import { sincronizar as subirCampana } from '../lib/registros.js';
+import { resumenDeHoy } from '../lib/visitas.js';
 
 // Un punto de la ruta cuenta como recorrido si el GPS pasó a menos de esto.
 const RADIO_CUBIERTO_M = 30;
@@ -638,6 +641,7 @@ export default function Brigadista({ params }) {
     return (100 * m) / grupo.metros;
   }
 
+  const todas = useMemo(() => [...(miRuta || []), ...otras.flat()], [miRuta, otras]);
   const totalKm = miRuta ? miRuta.reduce((s, u) => s + u.length, 0) / 1000 : 0;
 
   // Salida de emergencia: por si el link trae datos equivocados o el
@@ -687,6 +691,7 @@ export default function Brigadista({ params }) {
       recorridoReal: track.current.map((q) => [+q[0].toFixed(5), +q[1].toFixed(5)])
     };
     guardarReporte(reporte);
+    subirCampana(); // las visitas que falten
     limpiarProgreso(claveRuta);
     borrarRutaActiva();
 
@@ -713,6 +718,7 @@ export default function Brigadista({ params }) {
       `Fecha: ${new Date().toLocaleString('es-MX')}\n` +
       `Ruta recorrida: ${pct}% (${totalKm.toFixed(1)} km asignados)\n` +
       `Objetos entregados: ${n}` +
+      resumenDeHoy(claveRuta) +
       (notas.trim() ? `\nNotas: ${notas.trim()}` : '');
     setResumen(texto);
     setReporteFinal(reporte);
@@ -838,6 +844,13 @@ export default function Brigadista({ params }) {
                 </button>
               </div>
               {gpsError && <div className="error">{gpsError}</div>}
+              <Visitas
+                unidades={todas}
+                punto={posActual.current}
+                activo={gpsActivo}
+                ruta={claveRuta}
+                params={params}
+              />
               {gpsActivo && esApk && (
                 <p className="nota">
                   🔆 Puedes apagar la pantalla, seguirá registrando.{' '}

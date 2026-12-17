@@ -29,9 +29,9 @@ const VACIO = {
 };
 const titulo = (lista, id) => lista.find((x) => x[0] === id)?.[1] || '';
 
-function Formulario({ inicial, todos, alAcabar }) {
+function Formulario({ inicial, base, todos, alAcabar }) {
   const nuevo = !inicial;
-  const [f, setF] = useState(() => ({ ...VACIO, ...inicial }));
+  const [f, setF] = useState(() => ({ ...VACIO, ...base, ...inicial }));
   const [pide, setPide] = useState([]);
   const [otra, setOtra] = useState('');
   const g = useGuardar();
@@ -114,9 +114,10 @@ function Formulario({ inicial, todos, alAcabar }) {
   );
 }
 
-function ListaSimpatizantes({ nuevo }) {
+// `base` = datos que otra pantalla ya sabe (la colonia donde anda el equipo).
+function ListaSimpatizantes({ base }) {
   const todos = useRegistros('simpatizante');
-  const [editando, setEditando] = useState(nuevo ? 'nuevo' : null); // null | 'nuevo' | simpatizante
+  const [editando, setEditando] = useState(base ? 'nuevo' : null); // null | 'nuevo' | simpatizante
   const [aviso, setAviso] = useState('');
   const [buscar, setBuscar] = useState('');
   const [filtro, setFiltro] = useState('');
@@ -140,6 +141,7 @@ function ListaSimpatizantes({ nuevo }) {
     return (
       <Formulario
         inicial={editando === 'nuevo' ? null : editando}
+        base={base}
         todos={todos}
         alAcabar={(m) => {
           setAviso(m);
@@ -497,7 +499,7 @@ export default function Simpatizantes({ borrador }) {
       />
       <Yo />
       <EstadoNube />
-      {parte === 'simpatizantes' ? <ListaSimpatizantes nuevo={Boolean(borrador)} /> : <ListaCompromisos />}
+      {parte === 'simpatizantes' ? <ListaSimpatizantes base={borrador} /> : <ListaCompromisos />}
     </div>
   );
 }

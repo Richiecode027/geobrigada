@@ -2,6 +2,7 @@
 // y la app (menú "Más") salen de aquí, así que una nueva aparece en las dos.
 import React, { useState } from 'react';
 import Simpatizantes from './Simpatizantes.jsx';
+import Visitas from './Visitas.jsx';
 import Eleccion from './Eleccion.jsx';
 import Avisos from './Avisos.jsx';
 import Incidentes from './Incidentes.jsx';
@@ -10,6 +11,7 @@ import Material from './Material.jsx';
 
 export const SECCIONES = [
   { id: 'simpatizantes', icono: '🤝', titulo: 'Simpatizantes', texto: 'Quién nos apoya y qué le prometimos', Vista: Simpatizantes },
+  { id: 'visitas', icono: '🚪', titulo: 'Visitas', texto: 'Qué contestó la gente casa por casa y a dónde regresar', Vista: Visitas },
   { id: 'eleccion', icono: '📥', titulo: 'Día de la elección', texto: 'Casillas, movilizar y conteo de actas', Vista: Eleccion },
   { id: 'avisos', icono: '📣', titulo: 'Avisos', texto: 'Mandar un mensaje o una ruta nueva a los equipos', Vista: Avisos },
   { id: 'incidentes', icono: '⚠️', titulo: 'Incidentes', texto: 'Reportar un problema con foto y ubicación', Vista: Incidentes },

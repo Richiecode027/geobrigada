@@ -6,11 +6,12 @@
 // vista le pide los que le faltan (sincronizar): al llegar uno nuevo, al
 // prender la pantalla, al volver a la app o al abrirla desde cero. Siempre por
 // el mismo camino, así que da igual cuánto tiempo estuvo apagada.
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import { useMap, marcadorInicio, marcadorEncuentro, marcadorFin } from '../../src/components/useMap.js';
 import { useMiUbicacion } from '../../src/components/useMiUbicacion.js';
-import { ringsPorPartes } from '../../src/lib/colonias.js';
+import Visitas from '../../src/components/Visitas.jsx';
+import { coloniaEnPunto, ringsPorPartes, seccionEnPunto } from '../../src/lib/colonias.js';
 import { obtenerCallesDePartes } from '../../src/api/overpass.js';
 import { buildUnits } from '../../src/lib/units.js';
 import { partition, orderRoute, recorridoContinuo, caminoACalle, puntoDeEncuentro, TEAM_COLORS } from '../../src/lib/partition.js';
@@ -25,6 +26,8 @@ import {
 } from '../../src/lib/storage.js';
 import { subirReporte, encolarPendiente, subirPosicion } from '../../src/lib/nube.js';
 import { cargarYo } from '../../src/lib/campana.js';
+import { sincronizar as subirCampana } from '../../src/lib/registros.js';
+import { resumenDeHoy } from '../../src/lib/visitas.js';
 import { compartirGPX } from '../../src/lib/gpx.js';
 import { Rastreo, puntosDesde, telefonoListo } from '../lib/rastreo.js';
 import {
@@ -527,6 +530,13 @@ export default function Recorrido({ params, visible, alPreparar, alAnotar }) {
     return (100 * m) / grupo.metros;
   }
 
+  const todas = useMemo(() => [...(miRuta || []), ...otras.flat()], [miRuta, otras]);
+  // Del que dijo "a favor" se pasa a anotarlo, ya con su colonia y sección.
+  async function anotarSimpatizante(u) {
+    const [c, s] = await Promise.all([coloniaEnPunto(...u.mid), seccionEnPunto(...u.mid)]).catch(() => []);
+    alAnotar('simpatizantes', { colonia: c?.n || '', seccion: s ? String(s.s) : '', direccion: u.name });
+  }
+
   const totalKm = miRuta ? miRuta.reduce((s, u) => s + u.length, 0) / 1000 : 0;
 
   function cerrarVista() {
@@ -578,6 +588,7 @@ export default function Recorrido({ params, visible, alPreparar, alAnotar }) {
       setPct(pctFinal);
 
       setEstadoNube('subiendo');
+      subirCampana(); // las visitas que falten
       subirReporte(reporte).then((ok) => {
         if (!ok) encolarPendiente(reporte);
         setEstadoNube(ok ? 'ok' : 'pendiente');
@@ -593,6 +604,7 @@ export default function Recorrido({ params, visible, alPreparar, alAnotar }) {
           `Fecha: ${new Date().toLocaleString('es-MX')}\n` +
           `Ruta recorrida: ${pctFinal}% (${totalKm.toFixed(1)} km asignados)\n` +
           `Objetos entregados: ${n}` +
+          resumenDeHoy(claveRuta) +
           (notas.trim() ? `\nNotas: ${notas.trim()}` : '')
       );
       setReporteFinal(reporte);
@@ -701,6 +713,15 @@ export default function Recorrido({ params, visible, alPreparar, alAnotar }) {
                   </button>
                 </div>
               )}
+
+              <Visitas
+                unidades={todas}
+                punto={posActual.current}
+                activo={grabando}
+                ruta={claveRuta}
+                params={params}
+                onSimpatizante={anotarSimpatizante}
+              />
 
               <div className="fila avance">
                 <span className="pct-grande" style={{ color }}>

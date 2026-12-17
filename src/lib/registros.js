@@ -93,7 +93,8 @@ export const nuevoId = (tipo) =>
 // Anota algo nuevo o corrige lo que ya está (si `id` existe, solo se cambian
 // los campos de `cambios`). Regresa el id cuando YA quedó guardado en el
 // aparato; si truena, es que no se guardó y hay que decirlo.
-export async function guardar(tipo, cambios, id = nuevoId(tipo)) {
+// Con `luego` no sube en ese instante: se va con la siguiente sincronización.
+export async function guardar(tipo, cambios, id = nuevoId(tipo), { luego = false } = {}) {
   await preparar();
   const anterior = memoria.get(id);
   const nuevos = anterior ? cambios : { fecha: new Date().toISOString(), ...cambios };
@@ -109,7 +110,7 @@ export async function guardar(tipo, cambios, id = nuevoId(tipo)) {
   poner(fila);
   avisar();
   contar();
-  sincronizar();
+  if (!luego) sincronizar();
   return id;
 }
 
@@ -299,6 +300,7 @@ const suscribir = (fn) => {
   return () => oyentes.delete(fn);
 };
 export const leer = lista;
+export const leerUno = (id) => memoria.get(id)?.datos;
 export const useRegistros = (tipo) => useSyncExternalStore(suscribir, () => lista(tipo));
 export const useEstadoNube = () => useSyncExternalStore(suscribir, () => estado);
 

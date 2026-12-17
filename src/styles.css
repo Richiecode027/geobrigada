@@ -722,3 +722,39 @@ path.leaflet-interactive:focus {
 .historial-votos tr.activa .enlace { font-weight: 700; }
 .enlace { background: none; border: 0; padding: 4px 6px 4px 2px; margin: -4px 0; font: inherit; color: #1b64be; text-decoration: underline; cursor: pointer; }
 .punto-fuerza { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+
+/* ---------- visitas casa por casa ---------- */
+.ancho-visitas { width: 100%; min-height: 44px; margin: 8px 0; }
+.visitas { border: 1px solid var(--borde); border-radius: 12px; padding: 10px; margin: 10px 0; background: #fbfcfd; }
+.visitas-titulo, .visitas-dicho { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.visitas-calle { display: flex; align-items: center; gap: 8px; font-size: 0.88rem; margin: 8px 0; white-space: nowrap; }
+.visitas-calle .selector { flex: 1; min-width: 0; margin: 0; font-weight: 600; }
+.visitas .casilla { margin-bottom: 8px; }
+.visitas .casilla .nota { display: block; margin: 0; }
+.visitas-botones { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.visitas-botones button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  border: 1px solid;
+  border-left-width: 6px;
+  border-radius: 10px;
+  background: #fff;
+  color: #1a1a2e;
+  padding: 6px 10px;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation; /* dos toques seguidos son dos casas, no un acercamiento */
+}
+.visitas-botones button:active { background: #e6edf4; }
+.visitas-botones .icono { font-size: 1.35rem; }
+.visitas-botones strong { margin-left: auto; color: #555; font-variant-numeric: tabular-nums; }
+.visitas-dicho { font-size: 0.85rem; color: #39424d; margin-top: 8px; min-height: 32px; }
+.barra-visitas { display: flex; gap: 2px; height: 10px; border-radius: 4px; overflow: hidden; margin: 5px 0 3px; }
+.barra-visitas span { flex-basis: 0; min-width: 3px; }
+.renglon .detalle { font-size: 0.85rem; }
+.visitas-zona { display: block; margin-top: 6px; }
