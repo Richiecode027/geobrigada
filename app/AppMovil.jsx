@@ -19,7 +19,7 @@ import AvisoNuevo from '../src/components/AvisoNuevo.jsx';
 import Recorrido from './views/Recorrido.jsx';
 import Preparar from './views/Preparar.jsx';
 import { abrirLink } from './lib/abrirLink.js';
-import { aplicar, hayLista, versionActual } from './lib/actualizar.js';
+import { aplicar, buscarActualizacion, hayLista, pendienteConDatos, versionActual } from './lib/actualizar.js';
 
 const BARRA = [
   { id: 'ruta', icono: '🚶', titulo: 'Mi ruta' },
@@ -74,8 +74,13 @@ function SinRuta({ alPreparar }) {
 function Version() {
   const [fecha, setFecha] = useState(null);
   const [lista, setLista] = useState(false);
+  const [conDatos, setConDatos] = useState(null);
+  const [bajando, setBajando] = useState(false);
   useEffect(() => {
-    const revisar = () => hayLista().then(setLista);
+    const revisar = () => {
+      setConDatos(pendienteConDatos());
+      hayLista().then(setLista);
+    };
     versionActual().then((v) => setFecha(new Date(v.fecha * 1000)));
     revisar();
     window.addEventListener('geobrigada:version-lista', revisar);
@@ -88,6 +93,24 @@ function Version() {
           Ya se descargó una versión nueva. Se pone sola la próxima vez que abras la app.
           <span className="boton exito grande" role="button" tabIndex={0} onClick={aplicar}>
             Actualizar ahora
+          </span>
+        </div>
+      )}
+      {!lista && conDatos && (
+        <div className="aviso">
+          Hay una versión nueva. Se baja sola cuando el teléfono esté en Wi-Fi, para no gastarte datos
+          {conDatos.bytes ? ` (pesa ${(conDatos.bytes / 1048576).toFixed(1)} MB)` : ''}.
+          <span
+            className="boton suave"
+            role="button"
+            tabIndex={0}
+            onClick={async () => {
+              setBajando(true);
+              await buscarActualizacion({ aunConDatos: true });
+              setBajando(false);
+            }}
+          >
+            {bajando ? 'Bajando…' : 'Bajarla ahora con datos'}
           </span>
         </div>
       )}

@@ -10,12 +10,14 @@
 //    local y exacto. Si el punto cae fuera del municipio de Morelia se recurre
 //    al método viejo: deducirlo del propio catálogo de bardas, por nombre de
 //    colonia y si no por la barda conocida más cercana.
-//  - CALLE: de OpenStreetMap (Nominatim). Requiere internet. El número casi
-//    nunca está cargado en Morelia, así que ese se escribe a mano.
+//  - CALLE: la más cercana del archivo de calles que trae la app (sin
+//    internet). Fuera de Morelia se le pregunta a OpenStreetMap (Nominatim).
+//    El número no viene en ningún lado: ese se escribe a mano.
 
 import { haversine } from './geo.js';
 import { coloniaEnPunto } from './colonias.js';
 import { distritoEnPunto } from './distritos.js';
+import { calleEnPunto } from './callesLocales.js';
 
 const normalizar = (s) =>
   String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
@@ -55,6 +57,8 @@ export function distritoAproximado(lat, lng, colonia, bardas) {
 // Calle según OpenStreetMap. Devuelve '' si no hay internet o no la conoce:
 // no es motivo para detener la captura.
 export async function calleAproximada(lat, lng) {
+  const local = await calleEnPunto(lat, lng).catch(() => '');
+  if (local) return local;
   try {
     const url =
       'https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1' +

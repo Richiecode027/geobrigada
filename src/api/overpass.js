@@ -1,11 +1,13 @@
-// Obtiene de Overpass (OpenStreetMap) todas las calles dentro de la colonia.
-// Orden de búsqueda: caché del teléfono → caché compartido en la nube →
-// servidores de OpenStreetMap (y lo encontrado se guarda en los dos cachés).
-// Último salvavidas si todo falla: caché vencido (local o nube) — calles de
-// hace un mes son mejor que no poder trabajar en la calle.
-// La nube se precarga con las 934 colonias: scripts/precargar-calles.mjs.
+// Todas las calles dentro de la colonia. Salen del archivo que viaja con la app
+// (lib/callesLocales.js): sin internet, sin esperas, y todos los teléfonos
+// dividen la colonia sobre las MISMAS calles.
+//
+// Lo de OpenStreetMap en vivo (Overpass) ya solo se usa para una zona dibujada
+// FUERA de Morelia: caché del teléfono → caché en la nube → servidores → caché
+// vencido.
 
-import { armarConsulta, recortarWays } from '../lib/calles-query.js';
+import { armarConsulta, cajaDe, recortarWays } from '../lib/calles-query.js';
+import { callesEnCaja } from '../lib/callesLocales.js';
 import { leerCallesNube, guardarCallesNube } from '../lib/nube.js';
 
 const ENDPOINTS = [
@@ -86,7 +88,25 @@ export async function obtenerCallesDePartes(partes) {
   return todas;
 }
 
+// El caché viejo (hasta 5 MB) ya no sirve dentro de Morelia y le quita espacio a
+// los reportes guardados en el teléfono.
+let limpio = false;
+function quitarCacheViejo() {
+  if (limpio) return;
+  limpio = true;
+  try {
+    for (const k of Object.keys(localStorage)) if (k.startsWith('geobrigada_calles_')) localStorage.removeItem(k);
+  } catch {
+    /* no estorba si se queda */
+  }
+}
+
 export async function obtenerCalles(rings) {
+  const locales = await callesEnCaja(cajaDe(rings)).catch(() => null);
+  if (locales) {
+    quitarCacheViejo();
+    return locales;
+  }
   const { query, clave } = armarConsulta(rings);
 
   const enCache = leerCache(clave);

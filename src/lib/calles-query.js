@@ -18,10 +18,13 @@ const CACHE_PREFIJO = 'geobrigada_calles_';
 // Se pide por caja en lugar de por polígono: Overpass solo regresa calles con
 // NODOS dentro del polígono y eso pierde las que cruzan la colonia o corren
 // sobre su límite. El recorte fino lo hace la app localmente (units.js).
-export function armarConsulta(rings) {
+export function cajaDe(rings) {
   const [[s, w], [n, e]] = ringsBounds(rings);
   const m = 0.001; // ~100 m de margen
-  const bbox = `${(s - m).toFixed(6)},${(w - m).toFixed(6)},${(n + m).toFixed(6)},${(e + m).toFixed(6)}`;
+  return [s - m, w - m, n + m, e + m];
+}
+export function armarConsulta(rings) {
+  const bbox = cajaDe(rings).map((x) => x.toFixed(6)).join(',');
   const query =
     `[out:json][timeout:50];` +
     `way["highway"~"${HIGHWAY_REGEX}"]["service"!~"${SERVICE_EXCLUIR}"](${bbox});` +

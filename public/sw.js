@@ -1,19 +1,36 @@
-// Service worker de GeoBrigada: hace que la app abra y funcione sin internet.
+// Service worker de GeoBrigada: hace que la web abra y funcione sin internet.
 //
-// Estrategia:
-//  - La app (HTML, JS, CSS, catálogo): se sirve de la red cuando hay señal
-//    (para recibir versiones nuevas) y del caché cuando no la hay.
-//  - Los azulejos del mapa (OpenStreetMap): caché primero — un azulejo ya
-//    visto no se vuelve a descargar; se guardan hasta ~700 (la colonia del
-//    día cabe de sobra) y se van borrando los más viejos.
-//  - Supabase y Overpass: siempre red (son datos vivos, no se cachean aquí).
+//  - La app completa (HTML, JS, CSS, catálogos, calles) se guarda TODA al
+//    instalarse, no solo lo que se haya abierto: la lista y la versión las
+//    escribe vite.config.js al construir (ya no hay que subir la versión a mano).
+//  - Abrir la app: si la red no contesta en 3 s, se abre lo guardado. Una
+//    versión nueva se baja por detrás y se estrena al volver a abrir.
+//  - Azulejos del mapa: caché primero, hasta ~700 (sin internet, las calles
+//    las dibuja la app con su propio archivo).
+//  - Supabase y Overpass: siempre red (son datos vivos; sus colas viven en la app).
 
-const CACHE_APP = 'gb-app-v17';
+const VERSION = '__VERSION__';
+const ARCHIVOS = '__ARCHIVOS__';
+const CACHE_APP = 'gb-app-' + VERSION;
 const CACHE_TILES = 'gb-tiles-v1';
 const MAX_TILES = 700;
+const ESPERA_RED_MS = 3000;
 
-self.addEventListener('install', () => {
-  self.skipWaiting();
+self.addEventListener('install', (e) => {
+  e.waitUntil(
+    (async () => {
+      if (!Array.isArray(ARCHIVOS)) return; // `npm run dev`: no hay lista
+      const cache = await caches.open(CACHE_APP);
+      // De la versión anterior se reusa lo que no cambió (mismo nombre con huella).
+      const viejos = (await caches.keys()).filter((n) => n.startsWith('gb-app-') && n !== CACHE_APP);
+      for (const a of ARCHIVOS) {
+        let r = null;
+        if (/\/assets\//.test(a)) for (const v of viejos) r ||= await (await caches.open(v)).match(a);
+        await cache.put(a, r || (await fetch(a, { cache: 'reload' })));
+      }
+      await self.skipWaiting();
+    })()
+  );
 });
 
 self.addEventListener('activate', (e) => {
@@ -62,36 +79,37 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  // Navegación (abrir la app): red primero, caché si no hay señal.
+  // Abrir la app: red, pero sin esperar más de 3 s; si no, lo guardado.
   if (req.mode === 'navigate') {
     e.respondWith(
       (async () => {
         const cache = await caches.open(CACHE_APP);
-        try {
-          const resp = await fetch(req);
-          cache.put('/', resp.clone());
-          return resp;
-        } catch {
-          const guardado = await cache.match('/');
-          return guardado || new Response('Sin conexión', { status: 503 });
-        }
+        const red = fetch(req)
+          .then((resp) => {
+            if (resp.ok && !Array.isArray(ARCHIVOS)) cache.put('/', resp.clone());
+            return resp;
+          })
+          .catch(() => null);
+        const guardado = await cache.match('/');
+        if (!guardado) return (await red) || new Response('Sin conexión', { status: 503 });
+        const plazo = new Promise((ok) => setTimeout(() => ok(null), ESPERA_RED_MS));
+        return (await Promise.race([red, plazo])) || guardado;
       })()
     );
     return;
   }
 
-  // Recursos de la propia app (JS, CSS, catálogo de colonias, íconos):
-  // caché primero (los archivos llevan huella única por versión), y si no
-  // está, red + guardar.
+  // Lo demás de la propia app: caché primero (todo viene en la lista, y los
+  // archivos con huella nunca cambian de contenido).
   if (url.origin === self.location.origin) {
     e.respondWith(
       (async () => {
         const cache = await caches.open(CACHE_APP);
-        const guardado = await cache.match(req);
+        const guardado = await cache.match(url.pathname);
         if (guardado) return guardado;
         try {
           const resp = await fetch(req);
-          if (resp.ok) cache.put(req, resp.clone());
+          if (resp.ok) cache.put(url.pathname, resp.clone());
           return resp;
         } catch {
           return new Response('', { status: 408 });

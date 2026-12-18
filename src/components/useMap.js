@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet-rotate';
+import { fondoSinInternet } from './fondoSinInternet.js';
 
 // Centro de Morelia (Catedral)
 const MORELIA = [19.7036, -101.1928];
@@ -19,10 +20,11 @@ export function useMap(containerRef, opciones = {}) {
       shiftKeyRotate: false,
       bearing: 0
     }).setView(MORELIA, 13);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap',
       maxZoom: 19
     }).addTo(m);
+    fondoSinInternet(m, osm);
     setMap(m);
     return () => {
       // Si se cambia de pestaña a medio zoom, Leaflet deja un temporizador que

@@ -41,6 +41,10 @@ document.addEventListener('visibilitychange', () => {
   reintentar();
   buscarActualizacion();
 });
+// Al pasar de datos a Wi-Fi, que baje la versión nueva que estaba esperando.
+navigator.connection?.addEventListener?.('change', () => {
+  if (navigator.connection.type === 'wifi') buscarActualizacion();
+});
 
 // Guarda los mapas ya vistos para que se sigan viendo sin señal.
 if ('serviceWorker' in navigator && import.meta.env.PROD) {

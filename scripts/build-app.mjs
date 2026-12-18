@@ -70,7 +70,7 @@ async function principal() {
   fs.writeFileSync(path.join(raiz, 'dist', archivo), zip);
   fs.writeFileSync(
     path.join(destino, 'version.json'),
-    JSON.stringify({ ...version, archivo, sha256: sha256(zip) })
+    JSON.stringify({ ...version, archivo, sha256: sha256(zip), bytes: zip.length })
   );
   console.log(`Paquete para los teléfonos: ${(zip.length / 1048576).toFixed(1)} MB`);
 }

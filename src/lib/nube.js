@@ -8,7 +8,6 @@
 // La "anon key" es pública por diseño (va en el navegador); lo que puede
 // hacer está limitado por las políticas de la tabla (ver scripts/esquema-supabase.sql).
 
-import { idDispositivo } from './dispositivo.js';
 
 const SUPABASE_URL = 'https://pxhiafunsxkdmcplwhul.supabase.co';
 const SUPABASE_KEY =
@@ -20,6 +19,16 @@ const KEY_PENDIENTES = 'geobrigada_nube_pendientes';
 
 export function nubeConfigurada() {
   return Boolean(SUPABASE_URL && SUPABASE_KEY);
+}
+
+// Con señal a medias una petición puede quedarse colgada varios minutos, y con
+// ella la pantalla. Pasado el límite cuenta como "sin señal" y se sigue.
+const LIMITE_MS = 25000;
+const LIMITE_PESADO_MS = 120000; // fotos y listas con recorridos
+function pedirRed(url, opciones = {}, limite = LIMITE_MS) {
+  const corte = new AbortController();
+  const reloj = setTimeout(() => corte.abort(), limite);
+  return fetch(url, { ...opciones, signal: corte.signal }).finally(() => clearTimeout(reloj));
 }
 
 function cabeceras() {
@@ -74,11 +83,11 @@ function aReporte(f) {
 export async function subirReporte(r) {
   if (!nubeConfigurada()) return false;
   try {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/reportes`, {
+    const res = await pedirRed(`${SUPABASE_URL}/rest/v1/reportes`, {
       method: 'POST',
       headers: { ...cabeceras(), Prefer: 'return=minimal' },
       body: JSON.stringify(aFila(r))
-    });
+    }, LIMITE_PESADO_MS);
     return res.ok;
   } catch {
     return false;
@@ -87,7 +96,7 @@ export async function subirReporte(r) {
 
 // Si no había señal al terminar, el reporte espera aquí y se reintenta
 // la próxima vez que la app abra con internet.
-export function encolarPendiente(r) {
+function encolarPendiente(r) {
   try {
     const cola = JSON.parse(localStorage.getItem(KEY_PENDIENTES)) || [];
     cola.push(r);
@@ -97,30 +106,66 @@ export function encolarPendiente(r) {
   }
 }
 
-export async function subirPendientes() {
-  if (!nubeConfigurada()) return 0;
-  let cola;
+// ¿Este reporte ya está en la nube? Pasa cuando subió pero la respuesta se
+// perdió por mala señal: sin esto quedaría dos veces en el Historial.
+async function yaSubio(r) {
+  const res = await pedirRed(
+    `${SUPABASE_URL}/rest/v1/reportes?fecha=eq.${encodeURIComponent(r.fecha)}` +
+      `&equipo=eq.${encodeURIComponent(r.equipo)}&select=colonia&limit=5`,
+    { headers: cabeceras() }
+  );
+  return res.ok && (await res.json()).some((f) => f.colonia === r.colonia);
+}
+
+const leerPendientes = () => {
   try {
-    cola = JSON.parse(localStorage.getItem(KEY_PENDIENTES)) || [];
+    return JSON.parse(localStorage.getItem(KEY_PENDIENTES)) || [];
   } catch {
-    cola = [];
+    return [];
   }
-  if (cola.length === 0) return 0;
-  const quedan = [];
-  let subidos = 0;
-  for (const r of cola) {
-    if (await subirReporte(r)) subidos++;
-    else quedan.push(r);
-  }
-  localStorage.setItem(KEY_PENDIENTES, JSON.stringify(quedan));
-  return subidos;
+};
+const mismo = (a, b) => a.fecha === b.fecha && a.equipo === b.equipo && a.colonia === b.colonia;
+
+let subiendo = null;
+export function subirPendientes() {
+  if (!nubeConfigurada()) return Promise.resolve(0);
+  subiendo ||= (async () => {
+    let subidos = 0;
+    for (const r of leerPendientes()) {
+      const listo = (r.intentado && (await yaSubio(r).catch(() => false))) || (await subirReporte(r));
+      // Se relee la cola cada vez: mientras subía pudo terminar otro recorrido.
+      const cola = leerPendientes();
+      localStorage.setItem(
+        KEY_PENDIENTES,
+        JSON.stringify(
+          listo ? cola.filter((x) => !mismo(x, r)) : cola.map((x) => (mismo(x, r) ? { ...x, intentado: true } : x))
+        )
+      );
+      if (!listo) break; // sin señal: no tiene caso probar con los demás
+      subidos++;
+    }
+    return subidos;
+  })().finally(() => {
+    subiendo = null;
+  });
+  return subiendo;
+}
+
+// Al terminar un recorrido: primero se forma en el teléfono y luego se sube. Si
+// la app se cierra a media subida no se pierde. true = ya llegó a la nube.
+export async function entregarReporte(r) {
+  encolarPendiente(r);
+  await subirPendientes();
+  if (leerPendientes().some((x) => mismo(x, r))) await subirPendientes(); // había una vuelta en curso
+  return !leerPendientes().some((x) => mismo(x, r));
 }
 
 export async function cargarReportesNube() {
   if (!nubeConfigurada()) return [];
-  const res = await fetch(
+  const res = await pedirRed(
     `${SUPABASE_URL}/rest/v1/reportes?select=*&order=creado.desc&limit=500`,
-    { headers: cabeceras() }
+    { headers: cabeceras() },
+    LIMITE_PESADO_MS
   );
   if (!res.ok) throw new Error('la nube respondió ' + res.status);
   return (await res.json()).map(aReporte);
@@ -134,7 +179,7 @@ export async function cargarReportesResumen() {
     'id,fecha,colonia,col,equipo,n_equipos,actividad,campana,brigada,km,porcentaje,entregados,notas';
   const todos = [];
   for (let desde = 0; ; desde += 1000) {
-    const res = await fetch(
+    const res = await pedirRed(
       `${SUPABASE_URL}/rest/v1/reportes?select=${columnas}&order=id.asc&limit=1000&offset=${desde}`,
       { headers: cabeceras() }
     );
@@ -150,7 +195,7 @@ export async function cargarReportesResumen() {
 export async function subirPosicion(p) {
   if (!nubeConfigurada()) return;
   try {
-    await fetch(`${SUPABASE_URL}/rest/v1/posiciones`, {
+    await pedirRed(`${SUPABASE_URL}/rest/v1/posiciones`, {
       method: 'POST',
       headers: { ...cabeceras(), Prefer: 'resolution=merge-duplicates,return=minimal' },
       body: JSON.stringify({ ...p, actualizado: new Date().toISOString() })
@@ -163,7 +208,7 @@ export async function subirPosicion(p) {
 export async function cargarPosiciones(minutos = 30) {
   if (!nubeConfigurada()) return [];
   const desde = new Date(Date.now() - minutos * 60000).toISOString();
-  const res = await fetch(
+  const res = await pedirRed(
     `${SUPABASE_URL}/rest/v1/posiciones?actualizado=gte.${desde}&select=*&order=equipo.asc`,
     { headers: cabeceras() }
   );
@@ -180,7 +225,7 @@ export async function leerRastroNativo(ruta, desde) {
   if (!nubeConfigurada()) return [];
   try {
     const filtroFecha = desde ? `&creado=gt.${encodeURIComponent(desde)}` : '';
-    const res = await fetch(
+    const res = await pedirRed(
       `${SUPABASE_URL}/rest/v1/rastro_nativo?ruta=eq.${encodeURIComponent(ruta)}` +
         `${filtroFecha}&select=lat,lng,creado&order=creado.asc&limit=2000`,
       { headers: cabeceras() }
@@ -199,65 +244,12 @@ export async function leerRastroNativo(ruta, desde) {
 
 export async function cargarPermisosBardas() {
   if (!nubeConfigurada()) return [];
-  const res = await fetch(
+  const res = await pedirRed(
     `${SUPABASE_URL}/rest/v1/bardas_permisos?select=*&order=actualizado.desc&limit=2000`,
     { headers: cabeceras() }
   );
   if (!res.ok) throw new Error('la nube respondió ' + res.status);
   return res.json();
-}
-
-// Una fila por barda: si se vuelve a visitar, se actualiza la misma
-// (merge-duplicates sobre la llave primaria barda_id).
-//
-// El resultado de la visita viaja en `estado` (con_permiso, sin_permiso,
-// visitado, no_habitado). La columna vieja `permiso` se sigue llenando —
-// true/false para los dos primeros, null para los otros — porque el Excel de
-// corte y los scripts la leen.
-export async function guardarPermisoBarda(p) {
-  if (!nubeConfigurada()) return false;
-  const permiso =
-    p.estado === 'con_permiso' ? true : p.estado === 'sin_permiso' ? false : null;
-  try {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/bardas_permisos`, {
-      method: 'POST',
-      headers: { ...cabeceras(), Prefer: 'resolution=merge-duplicates,return=minimal' },
-      body: JSON.stringify({
-        ...p,
-        permiso,
-        anulado: false,
-        dispositivo: idDispositivo(),
-        actualizado: new Date().toISOString()
-      })
-    });
-    return res.ok;
-  } catch {
-    return false;
-  }
-}
-
-// Deshacer un registro equivocado: la barda vuelve a contar como pendiente.
-// No se borra la fila (la tabla no permite DELETE desde el teléfono, a
-// propósito): se marca como anulada, dejando el rastro de que existió.
-export async function anularPermisoBarda(bardaId) {
-  if (!nubeConfigurada()) return false;
-  try {
-    const res = await fetch(
-      `${SUPABASE_URL}/rest/v1/bardas_permisos?barda_id=eq.${encodeURIComponent(bardaId)}`,
-      {
-        method: 'PATCH',
-        headers: { ...cabeceras(), Prefer: 'return=minimal' },
-        body: JSON.stringify({
-          anulado: true,
-          dispositivo: idDispositivo(),
-          actualizado: new Date().toISOString()
-        })
-      }
-    );
-    return res.ok;
-  } catch {
-    return false;
-  }
 }
 
 // ---------- bardas agregadas desde el celular (jul 2026) --------------------
@@ -274,7 +266,7 @@ export async function anularPermisoBarda(bardaId) {
 export async function subirFotoBardaNueva(nombreArchivo, blob) {
   if (!nubeConfigurada()) return null;
   try {
-    const res = await fetch(`${SUPABASE_URL}/storage/v1/object/bardas-fotos-nuevas/${nombreArchivo}.jpg`, {
+    const res = await pedirRed(`${SUPABASE_URL}/storage/v1/object/bardas-fotos-nuevas/${nombreArchivo}.jpg`, {
       method: 'POST',
       headers: {
         apikey: SUPABASE_KEY,
@@ -283,7 +275,7 @@ export async function subirFotoBardaNueva(nombreArchivo, blob) {
         'x-upsert': 'true'
       },
       body: blob
-    });
+    }, LIMITE_PESADO_MS);
     if (!res.ok) return null;
     return (
       `${SUPABASE_URL}/storage/v1/object/public/bardas-fotos-nuevas/${nombreArchivo}.jpg` +
@@ -294,47 +286,9 @@ export async function subirFotoBardaNueva(nombreArchivo, blob) {
   }
 }
 
-// Corrige una barda ya guardada (dirección, colonia, ubicación o foto).
-export async function actualizarBardaNueva(id, cambios) {
-  if (!nubeConfigurada()) return false;
-  try {
-    const res = await fetch(
-      `${SUPABASE_URL}/rest/v1/bardas_nuevas?id=eq.${encodeURIComponent(id)}`,
-      {
-        method: 'PATCH',
-        headers: { ...cabeceras(), Prefer: 'return=minimal' },
-        body: JSON.stringify({ ...cambios, dispositivo: idDispositivo() })
-      }
-    );
-    return res.ok;
-  } catch {
-    return false;
-  }
-}
-
-// Quitar una barda: no se borra la fila, se marca. Queda el rastro de que
-// existió, igual que con los permisos anulados.
-export async function borrarBardaNueva(id) {
-  return actualizarBardaNueva(id, { borrado: true });
-}
-
-export async function guardarBardaNueva(fila) {
-  if (!nubeConfigurada()) return false;
-  try {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/bardas_nuevas`, {
-      method: 'POST',
-      headers: { ...cabeceras(), Prefer: 'return=minimal' },
-      body: JSON.stringify({ ...fila, dispositivo: idDispositivo() })
-    });
-    return res.ok;
-  } catch {
-    return false;
-  }
-}
-
 export async function cargarBardasNuevas() {
   if (!nubeConfigurada()) return [];
-  const res = await fetch(
+  const res = await pedirRed(
     `${SUPABASE_URL}/rest/v1/bardas_nuevas?borrado=is.false&select=*&order=creado.desc&limit=1000`,
     { headers: cabeceras() }
   );
@@ -348,31 +302,11 @@ export async function cargarBardasNuevas() {
 
 export async function cargarCalidadBardas() {
   if (!nubeConfigurada()) return [];
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/bardas_calidad?select=*`, {
+  const res = await pedirRed(`${SUPABASE_URL}/rest/v1/bardas_calidad?select=*`, {
     headers: cabeceras()
   });
   if (!res.ok) throw new Error('la nube respondió ' + res.status);
   return res.json();
-}
-
-export async function marcarCalidadBarda(bardaId, buena, equipo) {
-  if (!nubeConfigurada()) return false;
-  try {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/bardas_calidad`, {
-      method: 'POST',
-      headers: { ...cabeceras(), Prefer: 'resolution=merge-duplicates,return=minimal' },
-      body: JSON.stringify({
-        barda_id: String(bardaId),
-        buena,
-        equipo: equipo || null,
-        dispositivo: idDispositivo(),
-        actualizado: new Date().toISOString()
-      })
-    });
-    return res.ok;
-  } catch {
-    return false;
-  }
 }
 
 // ---------- reservas de bardas (jul 2026) ------------------------------------
@@ -392,7 +326,7 @@ const SIN_VENCIMIENTO = '2099-12-31T00:00:00.000Z';
 export async function cargarReservasBardas() {
   if (!nubeConfigurada()) return [];
   const ahora = new Date().toISOString();
-  const res = await fetch(
+  const res = await pedirRed(
     `${SUPABASE_URL}/rest/v1/bardas_reservadas?vence=gt.${ahora}&select=barda_id,equipo,vence`,
     { headers: cabeceras() }
   );
@@ -400,52 +334,14 @@ export async function cargarReservasBardas() {
   return res.json();
 }
 
-// Aparta una barda a nombre de un equipo. Devuelve si se pudo guardar: aquí
-// sí importa saberlo, porque el equipo está esperando ver que quedó apartada.
-export async function apartarBarda(bardaId, equipo) {
-  if (!nubeConfigurada()) return false;
-  try {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/bardas_reservadas`, {
-      method: 'POST',
-      headers: { ...cabeceras(), Prefer: 'resolution=merge-duplicates,return=minimal' },
-      body: JSON.stringify({
-        barda_id: String(bardaId),
-        equipo: equipo || null,
-        dispositivo: idDispositivo(),
-        vence: SIN_VENCIMIENTO
-      })
-    });
-    return res.ok;
-  } catch {
-    return false;
-  }
-}
-
-// Suelta bardas apartadas (al terminar el recorrido o al registrarlas): se
-// vencen en el acto en vez de esperar. No se borra la fila — la tabla no
-// permite DELETE desde el teléfono, igual que bardas_permisos.
-export async function liberarReservasBardas(ids) {
-  if (!nubeConfigurada() || ids.length === 0) return;
-  const lista = ids.map((i) => `"${String(i).replace(/"/g, '')}"`).join(',');
-  try {
-    await fetch(`${SUPABASE_URL}/rest/v1/bardas_reservadas?barda_id=in.(${encodeURIComponent(lista)})`, {
-      method: 'PATCH',
-      headers: { ...cabeceras(), Prefer: 'return=minimal' },
-      body: JSON.stringify({ vence: new Date().toISOString(), dispositivo: idDispositivo() })
-    });
-  } catch {
-    /* si falla, la reserva vence sola en RESERVA_MINUTOS */
-  }
-}
-
 // ---------- campaña (dic 2026) -----------------------------------------------
 // Petición directa a la nube, para src/lib/registros.js (tabla `registros`).
 export function pedirNube(ruta, { metodo = 'GET', cuerpo, prefer } = {}) {
-  return fetch(`${SUPABASE_URL}/rest/v1/${ruta}`, {
+  return pedirRed(`${SUPABASE_URL}/rest/v1/${ruta}`, {
     method: metodo,
     headers: { ...cabeceras(), ...(prefer ? { Prefer: prefer } : {}) },
     body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo)
-  });
+  }, 60000);
 }
 
 // ---------- respaldo (oct 2026) ----------------------------------------------
@@ -459,7 +355,7 @@ export async function leerTablaCompleta(tabla, columnaOrden) {
   if (!nubeConfigurada()) return [];
   const filas = [];
   for (let desde = 0; ; desde += POR_PAGINA) {
-    const res = await fetch(
+    const res = await pedirRed(
       `${SUPABASE_URL}/rest/v1/${tabla}?select=*&order=${columnaOrden}.asc` +
         `&limit=${POR_PAGINA}&offset=${desde}`,
       { headers: cabeceras() }
@@ -477,7 +373,7 @@ export async function listarFotosNube() {
   if (!nubeConfigurada()) return [];
   const nombres = [];
   for (let desde = 0; ; desde += POR_PAGINA) {
-    const res = await fetch(`${SUPABASE_URL}/storage/v1/object/list/bardas-fotos-nuevas`, {
+    const res = await pedirRed(`${SUPABASE_URL}/storage/v1/object/list/bardas-fotos-nuevas`, {
       method: 'POST',
       headers: cabeceras(),
       body: JSON.stringify({
@@ -511,7 +407,7 @@ export async function leerCallesNube(clave, maxDias = CACHE_CALLES_DIAS) {
     const filtroFecha = maxDias
       ? `&actualizado=gte.${new Date(Date.now() - maxDias * 86400000).toISOString()}`
       : '';
-    const res = await fetch(
+    const res = await pedirRed(
       `${SUPABASE_URL}/rest/v1/calles_cache?clave=eq.${encodeURIComponent(clave)}` +
         `${filtroFecha}&select=ways`,
       { headers: cabeceras() }
@@ -527,7 +423,7 @@ export async function leerCallesNube(clave, maxDias = CACHE_CALLES_DIAS) {
 export async function guardarCallesNube(clave, ways) {
   if (!nubeConfigurada()) return;
   try {
-    await fetch(`${SUPABASE_URL}/rest/v1/calles_cache`, {
+    await pedirRed(`${SUPABASE_URL}/rest/v1/calles_cache`, {
       method: 'POST',
       headers: { ...cabeceras(), Prefer: 'resolution=merge-duplicates,return=minimal' },
       body: JSON.stringify({ clave, ways, actualizado: new Date().toISOString() })

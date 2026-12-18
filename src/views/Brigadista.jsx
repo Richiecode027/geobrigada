@@ -17,8 +17,7 @@ import {
 } from '../lib/storage.js';
 import {
   nubeConfigurada,
-  subirReporte,
-  encolarPendiente,
+  entregarReporte,
   subirPendientes,
   subirPosicion,
   leerRastroNativo
@@ -698,11 +697,10 @@ export default function Brigadista({ params }) {
     // Sube el reporte a la nube; sin señal, queda en cola y se reintenta solo.
     if (nubeConfigurada()) {
       setEstadoNube('subiendo');
-      subirReporte(reporte).then((ok) => {
+      entregarReporte(reporte).then((ok) => {
         if (ok) {
           setEstadoNube('ok');
         } else {
-          encolarPendiente(reporte);
           setEstadoNube('pendiente');
         }
       });

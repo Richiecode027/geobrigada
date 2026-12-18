@@ -22,8 +22,8 @@ import {
   rutaDeBardasPorCalles,
   largoDeRuta
 } from '../lib/bardas.js';
+import { nubeConfigurada } from '../lib/nube.js';
 import {
-  nubeConfigurada,
   cargarPermisosBardas,
   guardarPermisoBarda,
   anularPermisoBarda,
@@ -36,8 +36,12 @@ import {
   apartarBarda,
   liberarReservasBardas,
   cargarCalidadBardas,
-  marcarCalidadBarda
-} from '../lib/nube.js';
+  marcarCalidadBarda,
+  fotoLocal,
+  copiaDe,
+  useColaBardas,
+  olvidarAvisos
+} from '../lib/colaBardas.js';
 
 // Una fila de bardas_nuevas (la sube el equipo desde la app) al mismo formato
 // que usa el resto de la vista para una barda del catálogo.
@@ -122,7 +126,20 @@ function borrarSesion() {
 
 // Las fotos del catálogo (Excel) son rutas locales ("bardas-fotos/1.jpg");
 // las de bardas agregadas desde la app son URLs completas de Supabase Storage.
-const urlFoto = (foto) => (/^https?:/.test(foto) ? foto : import.meta.env.BASE_URL + foto);
+function haceCuanto(fecha) {
+  const min = Math.round((Date.now() - fecha) / 60000);
+  if (min < 2) return 'hace un momento';
+  if (min < 90) return `hace ${min} minutos`;
+  const h = Math.round(min / 60);
+  if (h < 36) return `hace ${h} horas`;
+  return `hace ${Math.round(h / 24)} días`;
+}
+
+// Ya no depende de la señal: todo se guarda primero en el teléfono.
+const SIN_GUARDAR = 'El teléfono no pudo guardarlo (¿sin espacio?). Intenta de nuevo.';
+
+const urlFoto = (foto) =>
+  fotoLocal(foto) || (/^https?:/.test(foto) ? foto : import.meta.env.BASE_URL + foto);
 
 // Todas las fotos de una barda, sin importar si viene del catálogo (siempre
 // "foto", una sola) o de una barda agregada desde la app (puede traer varias
@@ -264,43 +281,81 @@ export default function Bardas() {
   const [editandoId, setEditandoId] = useState(null);
 
   // --- carga inicial: catálogo + lo que ya se visitó -----------------------
+  // Primero lo que guardó este teléfono la última vez (abre al instante y sin
+  // señal) y luego, si hay internet, lo de la nube encima.
+  const [copiaVieja, setCopiaVieja] = useState(null); // fecha de lo que se ve, si no se pudo actualizar
+  const cola = useColaBardas();
+  // Al volver la señal (o al terminar de subir lo pendiente), lo de la nube.
+  const releerNube = useRef(null);
   useEffect(() => {
+    const otraVez = () => releerNube.current?.();
+    window.addEventListener('online', otraVez);
+    return () => window.removeEventListener('online', otraVez);
+  }, []);
+  const habiaPendientes = useRef(0);
+  useEffect(() => {
+    if (habiaPendientes.current > 0 && cola.pendientes === 0) releerNube.current?.();
+    habiaPendientes.current = cola.pendientes;
+  }, [cola.pendientes]);
+  useEffect(() => {
+    let vivo = true;
     (async () => {
+      let bardas;
       try {
-        const bardas = await cargarBardas();
-        let todasConNuevas = bardas;
-        if (nubeConfigurada()) {
-          try {
-            setPermisos(await cargarPermisosBardas());
-          } catch {
-            setError(
-              'No se pudo leer de la nube qué bardas ya se visitaron; se muestran todas como pendientes.'
-            );
-          }
-          try {
-            const nuevas = await cargarBardasNuevas();
-            todasConNuevas = [...bardas, ...nuevas.map(aBardaCatalogo)];
-          } catch {
-            /* si falla, se sigue solo con el catálogo del Excel */
-          }
-          try {
-            setReservas(await cargarReservasBardas());
-          } catch {
-            /* si falla, simplemente no se ven las apartadas de otros equipos */
-          }
-          try {
-            setCalidad(await cargarCalidadBardas());
-          } catch {
-            /* si falla, simplemente no se ve la estrella de "buena barda" */
-          }
-        }
-        setTodas(todasConNuevas);
+        bardas = await cargarBardas();
       } catch (e) {
         setError(e.message);
+        setCargando(false);
+        return;
+      }
+      const conNuevas = (nuevas) => [...bardas, ...nuevas.map(aBardaCatalogo)];
+      const PON = {
+        bardas_permisos: setPermisos,
+        bardas_nuevas: (f) => setTodas(conNuevas(f)),
+        bardas_reservadas: setReservas,
+        bardas_calidad: setCalidad
+      };
+      setTodas(bardas);
+      if (nubeConfigurada()) {
+        let fecha = null;
+        for (const [tabla, poner] of Object.entries(PON)) {
+          const c = await copiaDe(tabla);
+          if (c && vivo) {
+            poner(c.filas);
+            fecha = fecha ? Math.min(fecha, c.fecha) : c.fecha;
+          }
+        }
+        if (!vivo) return;
+        setCargando(false);
+        releerNube.current = async () => {
+          const leidas = await Promise.allSettled([
+            cargarPermisosBardas(),
+            cargarBardasNuevas(),
+            cargarReservasBardas(),
+            cargarCalidadBardas()
+          ]);
+          if (!vivo || leidas[0].status === 'rejected') return;
+          Object.values(PON).forEach((poner, k) => leidas[k].status === 'fulfilled' && poner(leidas[k].value));
+          setCopiaVieja(null);
+          setError('');
+        };
+        const leidas = await Promise.allSettled([
+          cargarPermisosBardas(),
+          cargarBardasNuevas(),
+          cargarReservasBardas(),
+          cargarCalidadBardas()
+        ]);
+        if (!vivo) return;
+        Object.values(PON).forEach((poner, k) => leidas[k].status === 'fulfilled' && poner(leidas[k].value));
+        if (leidas[0].status === 'rejected') {
+          if (fecha) setCopiaVieja(fecha);
+          else setError('Sin señal y es la primera vez que se abre aquí: se ven todas como pendientes hasta que haya internet.');
+        } else setCopiaVieja(null);
       }
       setCargando(false);
     })();
     return () => {
+      vivo = false;
       if (detenerGPS.current) detenerGPS.current();
     };
   }, []);
@@ -310,16 +365,19 @@ export default function Bardas() {
   // deliberado y no vence, basta con leerlo al abrir y volver a leerlo justo
   // antes de calcular la ruta (que es el único momento en que estorbaría
   // traer datos viejos).
-  async function refrescarReservas() {
+  async function refrescarReservas(esperarNube = false) {
     if (!nubeConfigurada()) return [];
-    try {
-      const r = await cargarReservasBardas();
+    const nube = cargarReservasBardas().then((r) => {
       setReservas(r);
       return r;
-    } catch {
-      return reservas;
-    }
+    });
+    if (esperarNube) return nube.catch(() => reservas);
+    nube.catch(() => {});
+    const c = await copiaDe('bardas_reservadas');
+    if (c) setReservas(c.filas);
+    return c ? c.filas : reservas;
   }
+
 
   // Solo los registros vigentes (no anulados) cierran la barda.
   const permisosVigentes = useMemo(() => permisos.filter(bardaAtendida), [permisos]);
@@ -505,7 +563,7 @@ export default function Bardas() {
     await refrescarReservas();
     setGuardando(false);
     if (!ok) {
-      setError('No se pudo guardar el apartado (¿sin señal?). Intenta de nuevo.');
+      setError(SIN_GUARDAR);
       return;
     }
     const nuevoApartador = esMia ? null : miEquipo;
@@ -635,7 +693,7 @@ export default function Bardas() {
     const ok = await borrarBardaNueva(b.id);
     setGuardando(false);
     if (!ok) {
-      setError('No se pudo eliminar (¿sin señal?). Intenta de nuevo.');
+      setError(SIN_GUARDAR);
       return;
     }
     setTodas((t) => t.filter((x) => String(x.id) !== String(b.id)));
@@ -747,8 +805,8 @@ export default function Bardas() {
     if (!ok) {
       setError(
         editandoId
-          ? 'No se pudo guardar la corrección (¿sin señal?). Intenta de nuevo.'
-          : 'No se pudo guardar la barda nueva (¿sin señal?). Intenta de nuevo.'
+          ? SIN_GUARDAR
+          : SIN_GUARDAR
       );
       return;
     }
@@ -770,7 +828,7 @@ export default function Bardas() {
     setError('');
     setGpsError('');
     // Se relee por si alguien soltó o tomó algo desde otro teléfono.
-    await refrescarReservas();
+    await refrescarReservas(true);
     yaCalculada.current = false;
     setCalculando(true);
     setFase('recorrido'); // el efecto del GPS lo pasa solo a modo completo
@@ -1132,7 +1190,7 @@ export default function Bardas() {
     const ok = await guardarPermisoBarda(fila);
     setGuardando(false);
     if (!ok) {
-      setError('No se pudo guardar en la nube (¿sin señal?). Intenta de nuevo.');
+      setError(SIN_GUARDAR);
       return;
     }
     const ahora = new Date().toISOString();
@@ -1162,7 +1220,7 @@ export default function Bardas() {
     const ok = await anularPermisoBarda(String(bardaId));
     setGuardando(false);
     if (!ok) {
-      setError('No se pudo deshacer (¿sin señal?). Intenta de nuevo.');
+      setError(SIN_GUARDAR);
       return;
     }
     setPermisos((p) =>
@@ -1247,6 +1305,27 @@ export default function Bardas() {
 
         {cargando && <p>Cargando bardas…</p>}
         {error && <div className="error">{error}</div>}
+        {copiaVieja && (
+          <div className="aviso">
+            📵 Sin señal: ves lo que este teléfono supo {haceCuanto(copiaVieja)}. Lo que otros equipos hayan
+            hecho después aparece al volver la señal.
+          </div>
+        )}
+        {cola.pendientes > 0 && (
+          <div className="aviso">
+            ⏳ {cola.pendientes === 1 ? '1 cambio guardado' : `${cola.pendientes} cambios guardados`} en este
+            teléfono, esperando señal para subir. Se suben solos; no cierres sesión ni borres datos del navegador.
+            {cola.rechazados > 0 && ` (${cola.rechazados} no los aceptó la nube: avisa a quien lleva la app.)`}
+          </div>
+        )}
+        {cola.avisos.map((a, i) => (
+          <div key={i} className="error">
+            {a}{' '}
+            <button type="button" className="boton suave mini" onClick={olvidarAvisos}>
+              Enterado
+            </button>
+          </div>
+        ))}
         {gpsError && <div className="error">{gpsError}</div>}
 
         {!cargando && (

@@ -45,7 +45,7 @@ para brigadistas, registro de material repartido.
   manda en link de brigadista y sale en Cobertura/Historial como cualquier
   colonia. Toque largo en Bardas dice también la sección del punto. Sus
   calles se precargan aparte: `node scripts/precargar-calles.mjs secciones`.
-  Al cambiar el catálogo hay que subir la versión del caché en public/sw.js.
+  (La versión del caché de public/sw.js ya cambia sola al construir.)
   La búsqueda por nombre es local; las calles vienen de Overpass en runtime
   (consulta por bbox + recorte local en src/lib/units.js, NO por poly) —
   ya probado con Capula (calles reales, rutas generadas sin problema).
@@ -175,6 +175,47 @@ para brigadistas, registro de material repartido.
   colonia, por eso ESPERA_MS = 45 s. El caché de calles en la nube solo
   tenía 97 de 934 colonias: precargar-calles.mjs ahora prueba todos los
   espejos ante cualquier falla (antes un 502 tiraba la colonia).
+- SIN INTERNET (dic 2026, requisito crítico: "si falla en campo me puede
+  costar el puesto"). Nada de lo que se usa caminando debe pedir red:
+    · CALLES dentro de la app: public/calles_morelia.json (todo el municipio
+      + margen; `node scripts/build-calles.mjs`, lee
+      datos-fuente/osm/mexico-latest.osm.pbf de Geofabrik con un lector PBF
+      propio, sin dependencias). Líneas en polyline de 6 decimales
+      (src/lib/linea.js), ordenadas por id de OSM como las daba Overpass.
+      Clases 1-5 = lo que se reparte (mismo filtro que calles-query.js);
+      6-10 solo se dibujan. src/lib/callesLocales.js: callesEnCaja (la usa
+      obtenerCalles en overpass.js ANTES que cualquier red; Overpass queda
+      solo para zonas dibujadas fuera de la cobertura) y calleEnPunto (nombre
+      de calle de una barda nueva, antes Nominatim). OJO DETERMINISMO: al
+      rehacer el archivo cambian las calles y con ellas la división; rehacerlo
+      sin brigadas a medias y con todos los teléfonos actualizados.
+    · MAPA DE RESPALDO: src/components/fondoSinInternet.js (GridLayer en
+      canvas DEBAJO de OpenStreetMap) dibuja calles y nombres con ese archivo;
+      se prende solo con el primer azulejo que no carga. No se bajan
+      azulejos en masa (lo prohíbe la política de OSM).
+    · BARDAS: src/lib/colaBardas.js es el único que escribe en las 4 tablas
+      de bardas. Guarda primero en IndexedDB (`geobrigada_bardas`: cola,
+      fotos, copias de lo leído), sube solo (al volver la señal, al prender
+      la pantalla, cada minuto) y la vista abre con la última copia. Si algo
+      anotado sin señal llega DESPUÉS de lo que otro equipo hizo con la misma
+      barda, gana lo de la nube y se avisa (llegoTarde). Las fotos suben al
+      final; su URL definitiva se conoce desde antes y mientras se enseña la
+      copia del teléfono (fotoLocal). primer_registro lo sigue poniendo el
+      trigger: una visita anotada sin señal queda con la hora en que SUBIÓ.
+    · REPORTES: entregarReporte (nube.js) lo forma en el teléfono ANTES de
+      intentar subirlo; si la respuesta se perdió, yaSubio evita duplicarlo.
+      Todas las peticiones a la nube tienen límite de tiempo (pedirRed).
+    · WEB: public/sw.js guarda TODA la app al instalarse; la lista y la
+      versión las escribe vite.config.js (ya no se sube la versión a mano).
+      Abrir: red si contesta en 3 s, si no lo guardado.
+    · APP: si Android dice que está con DATOS (navigator.connection.type
+      'cellular', requiere ACCESS_NETWORK_STATE, que trae el APK de dic 2026)
+      la actualización espera al Wi-Fi y Más ofrece "Bajarla ahora con datos"
+      con el tamaño (`bytes` en version.json). Si no lo sabe (APK viejo), baja
+      como antes: un teléfono que nunca se actualiza es peor.
+  Lo que SÍ sigue necesitando señal: recibir el link por WhatsApp, En vivo y
+  las vistas del coordinador con datos de otros, y fotos satelitales/
+  azulejos nunca vistos (se ve el mapa de respaldo).
 - EN PRODUCCIÓN: https://geobrigada.netlify.app — Netlify construye y publica
   solo con cada push a `master` de github.com/Richiecode027/geobrigada.
   Publicar un cambio = commit + `git push`. No usar Netlify Drop.

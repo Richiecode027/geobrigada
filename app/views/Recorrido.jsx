@@ -24,7 +24,7 @@ import {
   guardarRutaActiva,
   borrarRutaActiva
 } from '../../src/lib/storage.js';
-import { subirReporte, encolarPendiente, subirPosicion } from '../../src/lib/nube.js';
+import { entregarReporte, subirPosicion } from '../../src/lib/nube.js';
 import { cargarYo } from '../../src/lib/campana.js';
 import { sincronizar as subirCampana } from '../../src/lib/registros.js';
 import { resumenDeHoy } from '../../src/lib/visitas.js';
@@ -589,8 +589,7 @@ export default function Recorrido({ params, visible, alPreparar, alAnotar }) {
 
       setEstadoNube('subiendo');
       subirCampana(); // las visitas que falten
-      subirReporte(reporte).then((ok) => {
-        if (!ok) encolarPendiente(reporte);
+      entregarReporte(reporte).then((ok) => {
         setEstadoNube(ok ? 'ok' : 'pendiente');
       });
 
